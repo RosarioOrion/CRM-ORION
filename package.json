@@ -13,6 +13,7 @@
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
+    "exceljs": "^4.4.0",
     "html-to-image": "^1.11.11",
     "jose": "^6.2.10",
     "jspdf": "^4.2.1",

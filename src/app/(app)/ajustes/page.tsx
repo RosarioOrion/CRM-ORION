@@ -4,6 +4,7 @@ import { esCEO } from "@/lib/permisos";
 import { obtenerConfiguracion } from "./actions";
 import { EditarConfiguracionForm } from "./editar-configuracion-form";
 import { NivelesComision } from "./niveles-comision";
+import { DescargarRespaldo } from "./respaldo";
 import { obtenerNivelesComision } from "@/lib/comisiones";
 
 export default async function AjustesPage() {
@@ -45,6 +46,8 @@ export default async function AjustesPage() {
         <h2 className="mb-1 text-lg font-semibold text-orion-navy dark:text-white">
           Escalafón de comisiones
         </h2>
+        <DescargarRespaldo />
+
         <NivelesComision niveles={niveles} />
       </div>
     </div>

@@ -105,6 +105,13 @@ cuando cambie algo.
 - **Republicar:** cada semana con 7 y cada 15 días con 14. Con 30 o sin seguimiento, igual cada 15 días (`frecuenciaRepublicar`).
 - **Aviso rojo "sin contacto" / "juntando polvo"** según la frecuencia (`umbralSinContacto`): 7 días con semanal, 16 con 15 días, 30 con 30 días. Sin seguimiento, solo si pasan 14 días sin ninguna acción.
 
+### Copia de seguridad (`src/lib/respaldo.ts`, `/api/respaldo`, `ajustes/respaldo.tsx`)
+
+- Pedido de Rosario (lo primero de la lista de pendientes). **Solo la CEO**, en Ajustes.
+- Descarga un Excel (`exceljs`) con una pestaña por cosa: Contactos, Propiedades (sin la foto, solo la cantidad), Reservas de venta, Reservas de alquiler, Comisiones, Tasaciones y Equipo, más una portada con la fecha y los totales.
+- No lleva fotos ni contraseñas. Fechas en hora de Uruguay (dd/mm/aaaa).
+- Para que Rosario guarde una copia en su compu cada tanto, por si algo le pasa a Railway.
+
 ### Actividad (`src/lib/registro-actividad.ts`, `/actividad`)
 
 - Las acciones importantes llaman a `registrar()`.
@@ -337,9 +344,11 @@ cuando cambie algo.
 
 Orden acordado con Rosario (nov. 2026):
 
-1. **Copia de seguridad de los datos (próximo, "mañana arrancamos con el 1").** Hoy todo vive en una sola base de Railway (contactos, propiedades con fotos, manual, audios) y no hay copias ni forma de exportar.
-   - Botón **"Descargar respaldo"** solo para la CEO: contactos, propiedades, reservas y comisiones en Excel o CSV.
-   - Revisar si el plan de Railway hace copias automáticas; si no, sumar una copia semanal.
+1. **Copia de seguridad de los datos — HECHO (dic. 2026).** En **Ajustes → 🛟 Copia de seguridad**, botón **"⬇️ Descargar respaldo (Excel)"**, solo CEO (`/api/respaldo`, `src/lib/respaldo.ts`, librería `exceljs`).
+   - Un `.xlsx` con pestañas: Respaldo (portada con totales), Contactos, Propiedades, Reservas venta, Reservas alquiler, Comisiones, Tasaciones, Equipo.
+   - No incluye fotos (solo la cantidad por propiedad) ni contraseñas.
+   - `exceljs` está en `serverExternalPackages` (next.config.ts).
+   - Pendiente aparte: revisar si el plan de Railway hace copias automáticas de la base; si no, sumar una copia semanal.
 2. **Qué pasa después del cierre** (Cap. 42, firma y fidelización):
    - aviso de vencimiento de contratos de alquiler (unos 60 días antes; la reserva ya guarda `duracion_meses`);
    - seguimiento después de la escritura (7 días, 1 mes, 1 año) para pedir testimonio y referidos, con mensajes de WhatsApp;
