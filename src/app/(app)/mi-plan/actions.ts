@@ -29,8 +29,11 @@ export async function guardarCheck(datos: GuardarCheck): Promise<{ error?: strin
   const dia = planDelDia(datos.fecha);
   if (!dia.tareas.some((t) => t.id === datos.idTarea)) return { error: "Esa tarea no existe ese día." };
 
+  // cantidad = ajuste manual (puede ser negativo para corregir de más).
   const cantidad =
-    datos.cantidad == null || Number.isNaN(datos.cantidad) ? null : Math.max(0, Math.round(datos.cantidad));
+    datos.cantidad == null || Number.isNaN(datos.cantidad)
+      ? null
+      : Math.max(-9999, Math.min(9999, Math.round(datos.cantidad)));
   const nota = datos.nota?.trim() ? datos.nota.trim().slice(0, 300) : null;
 
   await db

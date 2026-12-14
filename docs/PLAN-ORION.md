@@ -112,6 +112,21 @@ cuando cambie algo.
 - No lleva fotos ni contraseñas. Fechas en hora de Uruguay (dd/mm/aaaa).
 - Para que Rosario guarde una copia en su compu cada tanto, por si algo le pasa a Railway.
 
+### Mi Plan — Parte 2: contadores automáticos y metas (`src/lib/plan-fenix-datos.ts`, `/mi-plan/semana`)
+
+- **Indicadores automáticos** (se cuentan desde los datos de Orion, por día/semana/mes, hora de Uruguay):
+  - Propietarios nuevos: `contactos` creados (rol/categoría `PROPIETARIO_*`).
+  - Interesados calificados: `contactos` creados con rol `LEAD_VENTA` o `LEAD_ALQUILER`.
+  - Captaciones de alquiler / venta: `propiedades` creadas, por `operacion`.
+  - Seguimientos: filas en `seguimientos` (incluye Pipeline y notas a contactos).
+  - Visitas: `visitas` del día (menos canceladas).
+  - Postulaciones / reservas: `reservas_venta` + `reservas_alquiler` creadas.
+  - **Colegas: manual** (no hay dato). "Propietarios antiguos" (F1) también manual.
+- **Dos convenciones de fecha** (ver comentario en `plan-fenix-datos.ts`): `creado_en` es UTC real (día UY = 03:00→03:00 UTC); `fecha` de seguimientos/visitas es hora de pared UY (día = 00:00→00:00). El servidor corre en UTC.
+- En `/mi-plan`, cada tarea con meta muestra "logrado/meta" con el número automático y botones **+1 / −1** de ajuste manual (se guarda en `plan_checks.cantidad`; logrado = automático + ajuste). La casilla se marca sola al llegar a la meta (o a mano).
+- **`/mi-plan/semana`**: tabla por indicador con meta semanal, logrado, % y barra de color (verde ≥100, amarillo 60–99, rojo <60). Metas semanales por fase en `META_SEMANAL`. Debajo, % de días con lectura y manual cumplidos. Y el avance del mes (`META_MENSUAL`, solo ene/feb/mar 2027: alquiler 20, venta 4, visitas 50). Flechas para cambiar de semana.
+- La tarjeta de Inicio muestra el avance del día y, debajo, el % de la semana con su color.
+
 ### Mi Plan (Plan Fénix) — privado de la CEO (`src/lib/plan-fenix.ts`, `/mi-plan`)
 
 - Plan personal de Rosario, con fases y una lista de tareas por día para tachar. **Solo lo ve la CEO** (ítem de menú arriba de todo y tarjeta en Inicio, los dos con `esCEO`; la página redirige si no es CEO). No aparece con "Entrar como".
