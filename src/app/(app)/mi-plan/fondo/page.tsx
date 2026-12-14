@@ -51,6 +51,12 @@ export default async function FondoPage() {
         </Link>
       </div>
 
+      <p className="mb-4 rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+        Este fondo es <strong>solo para la mudanza</strong>: lo que vas apartando y los gastos propios de mudarte. Tus
+        gastos del día a día (celular, comida, etc.) van en <strong>Mis finanzas 💰</strong>, que es tu planilla
+        completa y es aparte de acá.
+      </p>
+
       {/* Fondo con barra y 3 marcas */}
       <div className="mb-4 rounded-xl bg-orion-navy p-5 text-white">
         <p className="text-sm text-white/70">Fondo acumulado</p>
