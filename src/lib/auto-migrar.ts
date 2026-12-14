@@ -213,6 +213,18 @@ const SENTENCIAS = [
     creado_en timestamp NOT NULL DEFAULT now()
   )`,
   sql`ALTER TABLE capacitacion_audios ALTER COLUMN datos SET STORAGE EXTERNAL`,
+  // "Mi Plan" (Plan Fénix): tareas tachadas por día (privado de la CEO).
+  sql`CREATE TABLE IF NOT EXISTS plan_checks (
+    id text PRIMARY KEY,
+    usuario_id text NOT NULL,
+    fecha text NOT NULL,
+    id_tarea text NOT NULL,
+    hecho boolean NOT NULL DEFAULT false,
+    cantidad integer,
+    nota text,
+    actualizado_en timestamp NOT NULL DEFAULT now(),
+    UNIQUE (usuario_id, fecha, id_tarea)
+  )`,
   sql`CREATE INDEX IF NOT EXISTS capacitacion_audios_doc ON capacitacion_audios (documento_id, parte)`,
   // Frases propias para la "Frase del día" del Inicio.
   sql`CREATE TABLE IF NOT EXISTS frases_inicio (

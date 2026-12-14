@@ -112,6 +112,15 @@ cuando cambie algo.
 - No lleva fotos ni contraseñas. Fechas en hora de Uruguay (dd/mm/aaaa).
 - Para que Rosario guarde una copia en su compu cada tanto, por si algo le pasa a Railway.
 
+### Mi Plan (Plan Fénix) — privado de la CEO (`src/lib/plan-fenix.ts`, `/mi-plan`)
+
+- Plan personal de Rosario, con fases y una lista de tareas por día para tachar. **Solo lo ve la CEO** (ítem de menú arriba de todo y tarjeta en Inicio, los dos con `esCEO`; la página redirige si no es CEO). No aparece con "Entrar como".
+- **Fases** (en `FASES`): F1 "Siembra" 14/12/2026–05/01/2027 (libres 25/12 y 01/01), F2 "Producción intensiva" 07/01–29/01/2027, F3 "Fábrica + Orion" 01/02–31/03/2027.
+- **Tareas** por fase (lunes a viernes) con hora, texto y meta opcional (`TAREAS_LABORALES`). Fin de semana: solo lectura y manual. Días libres: sin tareas. Días entre fases o fuera: se muestran lectura y manual para no cortar el hábito.
+- **Tema y zona por día** (fases 2 y 3: `TEMA_ZONA`; fase 1 solo zona: `ZONA_F1`).
+- **Tabla `plan_checks`** (`usuario_id`, `fecha` aaaa-mm-dd, `id_tarea`, `hecho`, `cantidad`, `nota`, único por los tres primeros). Las fechas son hora de Uruguay (`ahoraUY`).
+- La página `/mi-plan` muestra el día de hoy, con encabezado (fase, tema, zona), barra de avance, casillas para tachar, campo "logrado / meta" y flechas para ver el día anterior o siguiente (dentro del rango del plan). La tarjeta de Inicio lleva a `/mi-plan` con el avance de hoy.
+
 ### Actividad (`src/lib/registro-actividad.ts`, `/actividad`)
 
 - Las acciones importantes llaman a `registrar()`.
