@@ -10,10 +10,12 @@ import {
   fechaLarga,
   planDelDia,
   sumarDiasISO,
+  PUNTOS_CONTROL,
 } from "@/lib/plan-fenix";
 import { checksDelDia } from "./actions";
-import { contarDia } from "@/lib/plan-fenix-datos";
+import { contarDia, rachasLectura } from "@/lib/plan-fenix-datos";
 import { PlanCliente } from "./plan-cliente";
+import { PuntoControl } from "./punto-control";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +36,12 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
   const hoy = hoyUY();
 
   const dia = planDelDia(fecha);
-  const [checks, auto] = await Promise.all([
+  const [checks, auto, rachas] = await Promise.all([
     checksDelDia(sesion.userId, fecha),
     contarDia(sesion.userId, fecha),
+    rachasLectura(sesion.userId, hoy),
   ]);
+  const puntoControl = PUNTOS_CONTROL[fecha] ?? null;
 
   const anterior = sumarDiasISO(fecha, -1);
   const siguiente = sumarDiasISO(fecha, 1);
@@ -54,11 +58,19 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
         <span className="rounded-full bg-orion-gold/20 px-2 py-0.5 text-xs font-semibold text-orion-navy dark:text-orion-gold">
           Plan Fénix
         </span>
-        <Link
-          href={`/mi-plan/semana?fecha=${fecha}`}
-          className="ml-auto rounded-lg border border-orion-navy/30 px-3 py-1.5 text-xs font-semibold text-orion-navy hover:border-orion-navy dark:border-gray-600 dark:text-white"
-        >
+        <span className="ml-auto text-xs font-semibold text-orion-gold" title="Días seguidos con lectura y manual">
+          🔥 Racha {rachas.actual}{rachas.record > 0 ? ` · récord ${rachas.record}` : ""}
+        </span>
+      </div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Link href={`/mi-plan/semana?fecha=${fecha}`} className="rounded-lg border border-orion-navy/30 px-3 py-1.5 text-xs font-semibold text-orion-navy hover:border-orion-navy dark:border-gray-600 dark:text-white">
           📊 Ver la semana
+        </Link>
+        <Link href="/mi-plan/fondo" className="rounded-lg border border-orion-navy/30 px-3 py-1.5 text-xs font-semibold text-orion-navy hover:border-orion-navy dark:border-gray-600 dark:text-white">
+          🏦 Fondo
+        </Link>
+        <Link href={`/mi-plan/tablero?fecha=${fecha}`} className="rounded-lg border border-orion-navy/30 px-3 py-1.5 text-xs font-semibold text-orion-navy hover:border-orion-navy dark:border-gray-600 dark:text-white">
+          📋 Tablero del viernes
         </Link>
       </div>
 
@@ -100,6 +112,8 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
           <span className={`${btn} pointer-events-none opacity-40`}>Día siguiente →</span>
         )}
       </div>
+
+      {puntoControl && <PuntoControl fecha={fecha} texto={puntoControl} inicial={checks.find((c) => c.idTarea === "decision")?.nota ?? null} />}
 
       {dia.tipo === "LIBRE" ? (
         <p className="rounded-xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-800">
