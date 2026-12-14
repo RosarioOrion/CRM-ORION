@@ -1090,3 +1090,23 @@ export const frasesInicio = pgTable("frases_inicio", {
       origen: text("origen").notNull().default("PROPIA"), // SEMILLA | PROPIA
       creadoEn: timestamp("creado_en").notNull().defaultNow(),
 });
+
+// "Mi Plan" (Plan Fénix): tareas tachadas por día. Privado de la CEO.
+// Una fila por (usuario, fecha, tarea). La fecha va como texto aaaa-mm-dd
+// (hora de Uruguay). Ver src/lib/plan-fenix.ts.
+export const planChecks = pgTable(
+  "plan_checks",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    usuarioId: text("usuario_id").notNull(),
+    fecha: text("fecha").notNull(), // aaaa-mm-dd
+    idTarea: text("id_tarea").notNull(),
+    hecho: boolean("hecho").notNull().default(false),
+    cantidad: integer("cantidad"),
+    nota: text("nota"),
+    actualizadoEn: timestamp("actualizado_en").notNull().defaultNow(),
+  },
+  (table) => ({
+    unicoPorTarea: unique().on(table.usuarioId, table.fecha, table.idTarea),
+  })
+);

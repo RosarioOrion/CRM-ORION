@@ -56,6 +56,15 @@ export default async function AppLayout({
         </Link>
 
         <nav className="flex-1 space-y-1 px-3 py-4">
+          {esCEO(sesion.rol) && (
+            <Link
+              href="/mi-plan"
+              className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/15"
+            >
+              <span>🔥</span>
+              <span>Mi Plan</span>
+            </Link>
+          )}
           {NAV.map((item) => (
             <Link
               key={item.href}

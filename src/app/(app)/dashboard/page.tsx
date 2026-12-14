@@ -17,6 +17,10 @@ import { Calendario } from "./calendario";
 import { SelectorAgente } from "../agenda/selector-agente";
 import { FraseDelDia } from "./frase-del-dia";
 import { fraseDelDia } from "@/lib/frase-del-dia";
+import { ahoraUY } from "@/lib/calendario";
+import { planDelDia } from "@/lib/plan-fenix";
+import { planChecks } from "@/db/schema";
+import { MiPlanCard } from "./mi-plan-card";
 import { PlanDelDia } from "./plan-del-dia";
 import { cargarPlanDelDia } from "@/lib/plan-del-dia";
 import { resumenMisPropiedades } from "@/lib/mis-propiedades";
@@ -227,11 +231,30 @@ export default async function DashboardPage({
     fraseDelDia(),
   ]);
 
+  // "Mi Plan" (solo la CEO): avance de hoy para la tarjeta del Inicio.
+  let planHoy: { fase: string | null; tema: string | null; zona: string | null; hechas: number; total: number } | null = null;
+  if (esCEO(sesion!.rol)) {
+    const n = ahoraUY();
+    const hoyISO = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    const dia = planDelDia(hoyISO);
+    const chk = await db
+      .select({ idTarea: planChecks.idTarea, hecho: planChecks.hecho })
+      .from(planChecks)
+      .where(and(eq(planChecks.usuarioId, sesion!.userId), eq(planChecks.fecha, hoyISO)));
+    const hechas = dia.tareas.filter((t) => chk.some((c) => c.idTarea === t.id && c.hecho)).length;
+    planHoy = { fase: dia.fase ? `Fase ${dia.fase.id.slice(1)}` : null, tema: dia.tema, zona: dia.zona, hechas, total: dia.tareas.length };
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-orion-navy">
         Hola, {sesion?.nombre?.split(" ")[0]} 👋
       </h1>
+      {planHoy && (
+        <div className="mt-4">
+          <MiPlanCard {...planHoy} />
+        </div>
+      )}
       <div className="mt-4">
         <FraseDelDia frase={frase} esCeo={esCEO(sesion!.rol)} />
       </div>
