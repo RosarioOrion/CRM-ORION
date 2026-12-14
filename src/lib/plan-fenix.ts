@@ -269,3 +269,54 @@ export function metaDeTarea(id: string): { indicador?: Indicador; habito?: "lect
   return _PORTAREA[id] ?? {};
 }
 
+
+// --- Parte 3: puntos de control, dinero y rachas -------------------------
+
+/** Decisiones puntuales a tomar un día dado (se destacan arriba de la lista). */
+export const PUNTOS_CONTROL: Record<string, string> = {
+  "2026-12-18": "Sociedad con César y Huillen, o seguir sola con una agente. Medio horario en la fábrica.",
+  "2027-01-08": "Primera evaluación: cómo responden los propietarios y cuántas visitas hay.",
+  "2027-01-15": "Si no hay cobros ni operaciones avanzadas, cambiar la estrategia hoy.",
+  "2027-01-22": "Zonas, viviendas y escuelas para Rosario y Mateo.",
+  "2027-01-29": "Balance de enero y decisión de mudanza (plan A febrero / plan B escuela primero).",
+  "2027-02-26": "Balance de febrero y gastos del nuevo hogar.",
+  "2027-03-31": "Balance del trimestre y decisión de sumar una agente en abril.",
+};
+
+export const TIPOS_MOVIMIENTO = [
+  "comision_alquiler",
+  "comision_venta",
+  "fabrica",
+  "feria",
+  "otro_ingreso",
+  "gasto",
+] as const;
+export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
+
+export const TIPO_MOVIMIENTO_LABEL: Record<TipoMovimiento, string> = {
+  comision_alquiler: "Comisión de alquiler",
+  comision_venta: "Comisión de venta",
+  fabrica: "Fábrica",
+  feria: "Feria",
+  otro_ingreso: "Otro ingreso",
+  gasto: "Gasto",
+};
+
+export const ESTADOS_MOVIMIENTO = ["proyectado", "reservado", "facturado", "cobrado"] as const;
+export type EstadoMovimiento = (typeof ESTADOS_MOVIMIENTO)[number];
+
+export const ESTADO_MOVIMIENTO_LABEL: Record<EstadoMovimiento, string> = {
+  proyectado: "Proyectado",
+  reservado: "Reservado",
+  facturado: "Facturado",
+  cobrado: "Cobrado",
+};
+
+export const esTipoMovimiento = (v: unknown): v is TipoMovimiento =>
+  (TIPOS_MOVIMIENTO as readonly string[]).includes(v as string);
+export const esEstadoMovimiento = (v: unknown): v is EstadoMovimiento =>
+  (ESTADOS_MOVIMIENTO as readonly string[]).includes(v as string);
+export const esGasto = (tipo: string) => tipo === "gasto";
+
+/** Marcas del fondo de mudanza (en pesos). */
+export const FONDO_MARCAS = { ajustado: 80000, objetivo: 100000, margen: 120000 } as const;

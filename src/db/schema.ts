@@ -1110,3 +1110,51 @@ export const planChecks = pgTable(
     unicoPorTarea: unique().on(table.usuarioId, table.fecha, table.idTarea),
   })
 );
+
+// "Mi Plan" (Parte 3). Todo privado de la CEO.
+// Registro de dinero del plan (comisiones, fábrica, feria, gastos).
+export const planDinero = pgTable("plan_dinero", {
+  id: text("id").primaryKey().$defaultFn(() => createId()),
+  usuarioId: text("usuario_id").notNull(),
+  fecha: text("fecha").notNull(), // aaaa-mm-dd
+  concepto: text("concepto").notNull(),
+  // comision_alquiler | comision_venta | fabrica | feria | otro_ingreso | gasto
+  tipo: text("tipo").notNull(),
+  monto: integer("monto").notNull(),
+  moneda: text("moneda").notNull().default("UYU"), // UYU | USD
+  tipoCambio: doublePrecision("tipo_cambio").notNull().default(42),
+  // proyectado | reservado | facturado | cobrado
+  estado: text("estado").notNull().default("proyectado"),
+  propiedadId: text("propiedad_id"),
+  contactoId: text("contacto_id"),
+  reservaVentaId: text("reserva_venta_id"),
+  reservaAlquilerId: text("reserva_alquiler_id"),
+  nota: text("nota"),
+  fechaCobro: text("fecha_cobro"), // aaaa-mm-dd, cuando pasa a cobrado
+  creadoEn: timestamp("creado_en").notNull().defaultNow(),
+});
+
+// Configuración personal del plan (saldo inicial del fondo, % personal, TC).
+export const planConfig = pgTable("plan_config", {
+  usuarioId: text("usuario_id").primaryKey(),
+  saldoInicial: integer("saldo_inicial").notNull().default(8000),
+  porcentajePersonal: doublePrecision("porcentaje_personal").notNull().default(50),
+  tipoCambio: doublePrecision("tipo_cambio").notNull().default(42),
+});
+
+// Tableros del viernes cerrados (uno por semana), con notas e historial.
+export const planTableros = pgTable(
+  "plan_tableros",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    usuarioId: text("usuario_id").notNull(),
+    semanaLunes: text("semana_lunes").notNull(), // aaaa-mm-dd del lunes
+    queFunciono: text("que_funciono"),
+    queAjusto: text("que_ajusto"),
+    datos: jsonb("datos"), // foto de los indicadores al cerrar
+    creadoEn: timestamp("creado_en").notNull().defaultNow(),
+  },
+  (table) => ({
+    unicoPorSemana: unique().on(table.usuarioId, table.semanaLunes),
+  })
+);

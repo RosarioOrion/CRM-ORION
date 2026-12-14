@@ -112,6 +112,15 @@ cuando cambie algo.
 - No lleva fotos ni contraseñas. Fechas en hora de Uruguay (dd/mm/aaaa).
 - Para que Rosario guarde una copia en su compu cada tanto, por si algo le pasa a Railway.
 
+### Mi Plan — Parte 3: dinero, fondo, tablero, rachas y puntos de control
+
+- **Dinero** (`plan_dinero`, `src/lib/plan-fenix-dinero.ts`, `/mi-plan/fondo`): movimientos con fecha, concepto, tipo (comisión alquiler/venta, fábrica, feria, otro ingreso, gasto), monto, moneda ($/USD), tipo de cambio (42 por defecto, editable), estado (proyectado/reservado/facturado/cobrado), vínculo opcional y nota. Formulario "+ Movimiento" mobile. Al pasar a cobrado se guarda `fecha_cobro`.
+  - Desde una reserva del usuario, botón "+ Reservado" que crea el movimiento con la comisión calculada: alquiler = mensual × % personal; venta = comisión total × % personal. (En `/mi-plan/fondo`, lista de reservas sin importar.)
+- **Fondo de mudanza** (`/mi-plan/fondo` + tarjeta en Inicio): saldo inicial editable (`plan_config`, arranca en $8.000), fondo = saldo inicial + ingresos cobrados − gastos. Barra con marcas $80.000 / $100.000 / $120.000. "En camino" muestra reservado y facturado aparte (no suman). Resumen del mes: cobrado, gastos, cierres cobrados. Todo en pesos (USD se pasa con el TC del movimiento).
+- **Tablero del viernes** (`/mi-plan/tablero`, `plan_tableros`): arma solo los indicadores de la semana (estado Cumplido ≥100 %, Parcial 60–99 %, No hecho <60 %) + cobrado de la semana + fondo. Dos campos ("Qué funcionó", "Qué ajusto") y botón "Cerrar semana" (uno por semana, editable). Historial de semanas anteriores. Recordatorio push los viernes 18:30 (`src/lib/plan-fenix-push.ts`, se dispara desde `instrumentation.ts`, dedup con `push_enviados`).
+- **Rachas** (`rachasLectura`): días seguidos con lectura y manual cumplidos (incluye findes; los días libres/sin esas tareas no cortan). Se muestra en `/mi-plan` con 🔥 (actual y récord).
+- **Puntos de control** (`PUNTOS_CONTROL`): en las fechas clave (18/12, 08/01, 15/01, 22/01, 29/01, 26/02, 31/03) aparece arriba del día una tarjeta dorada con la decisión a tomar y un campo "Decisión tomada" (se guarda en `plan_checks` con `id_tarea='decision'`).
+
 ### Mi Plan — Parte 2: contadores automáticos y metas (`src/lib/plan-fenix-datos.ts`, `/mi-plan/semana`)
 
 - **Indicadores automáticos** (se cuentan desde los datos de Orion, por día/semana/mes, hora de Uruguay):

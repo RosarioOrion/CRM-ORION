@@ -213,6 +213,41 @@ const SENTENCIAS = [
     creado_en timestamp NOT NULL DEFAULT now()
   )`,
   sql`ALTER TABLE capacitacion_audios ALTER COLUMN datos SET STORAGE EXTERNAL`,
+  // "Mi Plan" (Parte 3): dinero, configuración y tableros (privado de la CEO).
+  sql`CREATE TABLE IF NOT EXISTS plan_dinero (
+    id text PRIMARY KEY,
+    usuario_id text NOT NULL,
+    fecha text NOT NULL,
+    concepto text NOT NULL,
+    tipo text NOT NULL,
+    monto integer NOT NULL,
+    moneda text NOT NULL DEFAULT 'UYU',
+    tipo_cambio double precision NOT NULL DEFAULT 42,
+    estado text NOT NULL DEFAULT 'proyectado',
+    propiedad_id text,
+    contacto_id text,
+    reserva_venta_id text,
+    reserva_alquiler_id text,
+    nota text,
+    fecha_cobro text,
+    creado_en timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS plan_config (
+    usuario_id text PRIMARY KEY,
+    saldo_inicial integer NOT NULL DEFAULT 8000,
+    porcentaje_personal double precision NOT NULL DEFAULT 50,
+    tipo_cambio double precision NOT NULL DEFAULT 42
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS plan_tableros (
+    id text PRIMARY KEY,
+    usuario_id text NOT NULL,
+    semana_lunes text NOT NULL,
+    que_funciono text,
+    que_ajusto text,
+    datos jsonb,
+    creado_en timestamp NOT NULL DEFAULT now(),
+    UNIQUE (usuario_id, semana_lunes)
+  )`,
   // "Mi Plan" (Plan Fénix): tareas tachadas por día (privado de la CEO).
   sql`CREATE TABLE IF NOT EXISTS plan_checks (
     id text PRIMARY KEY,

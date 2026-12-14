@@ -115,3 +115,51 @@ export async function checksEntre(usuarioId: string, desdeISO: string, hastaISO:
     .from(planChecks)
     .where(and(eq(planChecks.usuarioId, usuarioId), gte(planChecks.fecha, desdeISO), lte(planChecks.fecha, hastaISO)));
 }
+
+// Racha de formación: días seguidos con lectura y manual cumplidos (incluye
+// fines de semana). Los días libres o sin esas tareas no cuentan ni cortan.
+export async function rachasLectura(
+  usuarioId: string,
+  hastaISO: string
+): Promise<{ actual: number; record: number }> {
+  const { planDelDia, PLAN_DESDE } = await import("@/lib/plan-fenix");
+  const checks = await checksEntre(usuarioId, PLAN_DESDE, hastaISO);
+  const hecho = new Map(checks.map((c) => [`${c.fecha}|${c.idTarea}`, c.hecho]));
+
+  // Secuencia de días-hábito (con lectura y manual) y si se cumplieron.
+  const seq: { iso: string; cumplido: boolean }[] = [];
+  let d = PLAN_DESDE;
+  while (d <= hastaISO) {
+    const plan = planDelDia(d);
+    const lect = plan.tareas.filter((t) => t.habito === "lectura");
+    const man = plan.tareas.filter((t) => t.habito === "manual");
+    if (lect.length && man.length) {
+      const ok = lect.every((t) => hecho.get(`${d}|${t.id}`)) && man.every((t) => hecho.get(`${d}|${t.id}`));
+      seq.push({ iso: d, cumplido: ok });
+    }
+    // siguiente día
+    const nd = new Date(`${d}T12:00:00Z`);
+    nd.setUTCDate(nd.getUTCDate() + 1);
+    d = nd.toISOString().slice(0, 10);
+  }
+
+  let record = 0;
+  let run = 0;
+  for (const s of seq) {
+    run = s.cumplido ? run + 1 : 0;
+    if (run > record) record = run;
+  }
+
+  // Racha actual: corrida final; si hoy es día-hábito y todavía no se cumplió,
+  // se cuenta hasta ayer (no romper la racha por el día en curso).
+  let arr = seq;
+  if (arr.length && arr[arr.length - 1].iso === hastaISO && !arr[arr.length - 1].cumplido) {
+    arr = arr.slice(0, -1);
+  }
+  let actual = 0;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    if (arr[i].cumplido) actual++;
+    else break;
+  }
+  return { actual, record };
+}

@@ -22,6 +22,8 @@ import { planDelDia, faseDeSemana, semanaDias, META_SEMANAL, metaDeTarea, colorA
 import { contarRango, checksEntre } from "@/lib/plan-fenix-datos";
 import { planChecks } from "@/db/schema";
 import { MiPlanCard } from "./mi-plan-card";
+import { FondoCard } from "./fondo-card";
+import { resumenFondo } from "@/lib/plan-fenix-dinero";
 import { PlanDelDia } from "./plan-del-dia";
 import { cargarPlanDelDia } from "@/lib/plan-del-dia";
 import { resumenMisPropiedades } from "@/lib/mis-propiedades";
@@ -234,7 +236,10 @@ export default async function DashboardPage({
 
   // "Mi Plan" (solo la CEO): avance de hoy para la tarjeta del Inicio.
   let planHoy: { fase: string | null; tema: string | null; zona: string | null; hechas: number; total: number; semanaPct: number | null; semanaColor: "verde" | "amarillo" | "rojo" } | null = null;
+  let fondoCard: { fondo: number; reservado: number; facturado: number } | null = null;
   if (esCEO(sesion!.rol)) {
+    const f = await resumenFondo(sesion!.userId);
+    fondoCard = { fondo: f.fondo, reservado: f.reservado, facturado: f.facturado };
     const n = ahoraUY();
     const hoyISO = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
     const dia = planDelDia(hoyISO);
@@ -293,6 +298,11 @@ export default async function DashboardPage({
       {planHoy && (
         <div className="mt-4">
           <MiPlanCard {...planHoy} />
+        </div>
+      )}
+      {fondoCard && (
+        <div className="mt-4">
+          <FondoCard {...fondoCard} />
         </div>
       )}
       <div className="mt-4">

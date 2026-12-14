@@ -23,6 +23,9 @@ export async function register() {
 
     const { iniciarRecordatorios } = await import("./lib/recordatorios");
     iniciarRecordatorios();
+    // Mi Plan: recordatorio del tablero los viernes 18:30.
+    const { iniciarTableroViernes } = await import("./lib/plan-fenix-push");
+    iniciarTableroViernes();
     // Papelera: borrar definitivamente lo que pasó los 30 días (cada 6 horas).
     const { vaciarVencidos } = await import("./lib/papelera");
     const vaciar = () => vaciarVencidos().catch(() => {});
