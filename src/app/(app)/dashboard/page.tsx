@@ -18,7 +18,8 @@ import { SelectorAgente } from "../agenda/selector-agente";
 import { FraseDelDia } from "./frase-del-dia";
 import { fraseDelDia } from "@/lib/frase-del-dia";
 import { ahoraUY } from "@/lib/calendario";
-import { planDelDia } from "@/lib/plan-fenix";
+import { planDelDia, faseDeSemana, semanaDias, META_SEMANAL, metaDeTarea, colorAvance, type Indicador } from "@/lib/plan-fenix";
+import { contarRango, checksEntre } from "@/lib/plan-fenix-datos";
 import { planChecks } from "@/db/schema";
 import { MiPlanCard } from "./mi-plan-card";
 import { PlanDelDia } from "./plan-del-dia";
@@ -232,7 +233,7 @@ export default async function DashboardPage({
   ]);
 
   // "Mi Plan" (solo la CEO): avance de hoy para la tarjeta del Inicio.
-  let planHoy: { fase: string | null; tema: string | null; zona: string | null; hechas: number; total: number } | null = null;
+  let planHoy: { fase: string | null; tema: string | null; zona: string | null; hechas: number; total: number; semanaPct: number | null; semanaColor: "verde" | "amarillo" | "rojo" } | null = null;
   if (esCEO(sesion!.rol)) {
     const n = ahoraUY();
     const hoyISO = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
@@ -241,8 +242,47 @@ export default async function DashboardPage({
       .select({ idTarea: planChecks.idTarea, hecho: planChecks.hecho })
       .from(planChecks)
       .where(and(eq(planChecks.usuarioId, sesion!.userId), eq(planChecks.fecha, hoyISO)));
-    const hechas = dia.tareas.filter((t) => chk.some((c) => c.idTarea === t.id && c.hecho)).length;
-    planHoy = { fase: dia.fase ? `Fase ${dia.fase.id.slice(1)}` : null, tema: dia.tema, zona: dia.zona, hechas, total: dia.tareas.length };
+    const hechasDiaMeta = (t: (typeof dia.tareas)[number]) => {
+      const c = chk.find((x) => x.idTarea === t.id);
+      return !!c?.hecho; // el detalle con metas vive en /mi-plan; acá alcanza con lo tachado
+    };
+    const hechas = dia.tareas.filter(hechasDiaMeta).length;
+
+    // Avance de la semana (contra las metas de la fase).
+    const dias = semanaDias(hoyISO);
+    const faseSem = faseDeSemana(hoyISO);
+    let semanaPct: number | null = null;
+    let semanaColor: "verde" | "amarillo" | "rojo" = "rojo";
+    if (faseSem) {
+      const metas = META_SEMANAL[faseSem.id];
+      const [autoSem, checksSem] = await Promise.all([
+        contarRango(sesion!.userId, dias[0], dias[6]),
+        checksEntre(sesion!.userId, dias[0], dias[6]),
+      ]);
+      const ajuste: Partial<Record<Indicador, number>> = {};
+      for (const c of checksSem) {
+        const ind = metaDeTarea(c.idTarea).indicador;
+        if (ind && c.cantidad) ajuste[ind] = (ajuste[ind] ?? 0) + c.cantidad;
+      }
+      let sumMeta = 0;
+      let sumLog = 0;
+      for (const [ind, meta] of Object.entries(metas) as [Indicador, number][]) {
+        sumMeta += meta;
+        sumLog += Math.min(meta, (autoSem[ind] ?? 0) + (ajuste[ind] ?? 0));
+      }
+      semanaPct = sumMeta ? Math.round((sumLog / sumMeta) * 100) : null;
+      if (semanaPct != null) semanaColor = colorAvance(semanaPct);
+    }
+
+    planHoy = {
+      fase: dia.fase ? `Fase ${dia.fase.id.slice(1)}` : null,
+      tema: dia.tema,
+      zona: dia.zona,
+      hechas,
+      total: dia.tareas.length,
+      semanaPct,
+      semanaColor,
+    };
   }
 
   return (

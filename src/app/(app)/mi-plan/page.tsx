@@ -12,6 +12,7 @@ import {
   sumarDiasISO,
 } from "@/lib/plan-fenix";
 import { checksDelDia } from "./actions";
+import { contarDia } from "@/lib/plan-fenix-datos";
 import { PlanCliente } from "./plan-cliente";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,10 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
   const hoy = hoyUY();
 
   const dia = planDelDia(fecha);
-  const checks = await checksDelDia(sesion.userId, fecha);
+  const [checks, auto] = await Promise.all([
+    checksDelDia(sesion.userId, fecha),
+    contarDia(sesion.userId, fecha),
+  ]);
 
   const anterior = sumarDiasISO(fecha, -1);
   const siguiente = sumarDiasISO(fecha, 1);
@@ -50,6 +54,12 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
         <span className="rounded-full bg-orion-gold/20 px-2 py-0.5 text-xs font-semibold text-orion-navy dark:text-orion-gold">
           Plan Fénix
         </span>
+        <Link
+          href={`/mi-plan/semana?fecha=${fecha}`}
+          className="ml-auto rounded-lg border border-orion-navy/30 px-3 py-1.5 text-xs font-semibold text-orion-navy hover:border-orion-navy dark:border-gray-600 dark:text-white"
+        >
+          📊 Ver la semana
+        </Link>
       </div>
 
       {/* Encabezado del día: fase, tema y zona */}
@@ -114,6 +124,7 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
             fecha={fecha}
             tareas={dia.tareas}
             checks={checks.map((c) => ({ idTarea: c.idTarea, hecho: c.hecho, cantidad: c.cantidad, nota: c.nota }))}
+            auto={auto}
           />
         </>
       )}

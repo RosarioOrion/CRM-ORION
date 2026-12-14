@@ -3,6 +3,41 @@
 // /mi-plan y el menú). Las fechas se manejan como "aaaa-mm-dd" (hora de
 // Uruguay), así que comparar textos alcanza y no hay líos de zona horaria.
 
+// Indicadores que se pueden contar solos desde los datos de Orion (ver
+// src/lib/plan-fenix-datos.ts). "colegas" no tiene dato → carga manual.
+export type Indicador =
+  | "propietarios_nuevos"
+  | "seguimientos"
+  | "captaciones_alquiler"
+  | "captaciones_venta"
+  | "interesados"
+  | "visitas"
+  | "postulaciones"
+  | "colegas";
+
+export const INDICADOR_LABEL: Record<Indicador, string> = {
+  propietarios_nuevos: "Propietarios nuevos",
+  seguimientos: "Seguimientos",
+  captaciones_alquiler: "Captaciones de alquiler",
+  captaciones_venta: "Captaciones de venta",
+  interesados: "Interesados calificados",
+  visitas: "Visitas",
+  postulaciones: "Postulaciones / reservas",
+  colegas: "Colegas",
+};
+
+/** Los que se cuentan solos. "colegas" no: es manual. */
+export const INDICADOR_AUTO: Record<Indicador, boolean> = {
+  propietarios_nuevos: true,
+  seguimientos: true,
+  captaciones_alquiler: true,
+  captaciones_venta: true,
+  interesados: true,
+  visitas: true,
+  postulaciones: true,
+  colegas: false,
+};
+
 export type TareaPlan = {
   /** Id estable (se guarda en plan_checks junto con la fecha). */
   id: string;
@@ -10,6 +45,10 @@ export type TareaPlan = {
   texto: string;
   /** Meta numérica opcional (ej. 5 propietarios): muestra "logrado / meta". */
   meta?: number;
+  /** Indicador automático al que corresponde (para contar solo). */
+  indicador?: Indicador;
+  /** Hábito diario para el % semanal de lectura/manual. */
+  habito?: "lectura" | "manual";
 };
 
 export type Fase = {
@@ -30,42 +69,42 @@ export const FASES: Fase[] = [
 // Tareas de lunes a viernes, por fase (en orden de hora).
 const TAREAS_LABORALES: Record<Fase["id"], TareaPlan[]> = {
   F1: [
-    { id: "f1-cap-nuevos", hora: "08:00", texto: "Captación Marketplace: propietarios nuevos", meta: 5 },
+    { id: "f1-cap-nuevos", hora: "08:00", texto: "Captación Marketplace: propietarios nuevos", meta: 5, indicador: "propietarios_nuevos" },
     { id: "f1-cap-antiguos", hora: "08:00", texto: "Propietarios antiguos", meta: 3 },
-    { id: "f1-lectura", hora: "09:00", texto: "Lectura de mentalidad 20 min" },
-    { id: "f1-manual", hora: "18:00", texto: "Manual 30 min" },
-    { id: "f1-seguimientos", hora: "18:30", texto: "Seguimientos", meta: 2 },
-    { id: "f1-colega", hora: "18:30", texto: "Colega", meta: 1 },
+    { id: "f1-lectura", hora: "09:00", texto: "Lectura de mentalidad 20 min", habito: "lectura" },
+    { id: "f1-manual", hora: "18:00", texto: "Manual 30 min", habito: "manual" },
+    { id: "f1-seguimientos", hora: "18:30", texto: "Seguimientos", meta: 2, indicador: "seguimientos" },
+    { id: "f1-colega", hora: "18:30", texto: "Colega", meta: 1, indicador: "colegas" },
     { id: "f1-orion", hora: "20:30", texto: "Registrar todo en Orion" },
   ],
   F2: [
-    { id: "f2-lectura", hora: "07:30", texto: "Lectura 20 min" },
+    { id: "f2-lectura", hora: "07:30", texto: "Lectura 20 min", habito: "lectura" },
     { id: "f2-agenda", hora: "08:00", texto: "Revisar agenda y semáforo" },
-    { id: "f2-cap", hora: "08:30", texto: "Captación: propietarios nuevos", meta: 20 },
-    { id: "f2-seguimientos", hora: "11:00", texto: "Seguimientos", meta: 10 },
+    { id: "f2-cap", hora: "08:30", texto: "Captación: propietarios nuevos", meta: 20, indicador: "propietarios_nuevos" },
+    { id: "f2-seguimientos", hora: "11:00", texto: "Seguimientos", meta: 10, indicador: "seguimientos" },
     { id: "f2-publicaciones", hora: "12:00", texto: "Publicaciones" },
-    { id: "f2-manual", hora: "13:30", texto: "Manual 30 min" },
-    { id: "f2-interesados", hora: "14:00", texto: "Interesados calificados", meta: 5 },
-    { id: "f2-colegas", hora: "14:00", texto: "Colegas", meta: 2 },
-    { id: "f2-visitas", hora: "15:00", texto: "Visitas del corredor", meta: 3 },
+    { id: "f2-manual", hora: "13:30", texto: "Manual 30 min", habito: "manual" },
+    { id: "f2-interesados", hora: "14:00", texto: "Interesados calificados", meta: 5, indicador: "interesados" },
+    { id: "f2-colegas", hora: "14:00", texto: "Colegas", meta: 2, indicador: "colegas" },
+    { id: "f2-visitas", hora: "15:00", texto: "Visitas del corredor", meta: 3, indicador: "visitas" },
     { id: "f2-orion", hora: "18:30", texto: "Cierre en Orion" },
   ],
   F3: [
-    { id: "f3-cap", hora: "07:15", texto: "Captación: propietarios nuevos", meta: 15 },
-    { id: "f3-lectura", hora: "08:00", texto: "Lectura 20 min" },
-    { id: "f3-seguimientos", hora: "08:20", texto: "Seguimientos", meta: 10 },
-    { id: "f3-manual", hora: "15:30", texto: "Manual 30 min" },
-    { id: "f3-visitas", hora: "16:00", texto: "Visitas", meta: 2 },
-    { id: "f3-interesados", hora: "16:00", texto: "Interesados", meta: 5 },
-    { id: "f3-colega", hora: "16:00", texto: "Colega", meta: 1 },
+    { id: "f3-cap", hora: "07:15", texto: "Captación: propietarios nuevos", meta: 15, indicador: "propietarios_nuevos" },
+    { id: "f3-lectura", hora: "08:00", texto: "Lectura 20 min", habito: "lectura" },
+    { id: "f3-seguimientos", hora: "08:20", texto: "Seguimientos", meta: 10, indicador: "seguimientos" },
+    { id: "f3-manual", hora: "15:30", texto: "Manual 30 min", habito: "manual" },
+    { id: "f3-visitas", hora: "16:00", texto: "Visitas", meta: 2, indicador: "visitas" },
+    { id: "f3-interesados", hora: "16:00", texto: "Interesados", meta: 5, indicador: "interesados" },
+    { id: "f3-colega", hora: "16:00", texto: "Colega", meta: 1, indicador: "colegas" },
     { id: "f3-orion", hora: "18:30", texto: "Cierre en Orion" },
   ],
 };
 
 // Sábados y domingos (todas las fases): solo lectura y manual.
 const TAREAS_FINDE: TareaPlan[] = [
-  { id: "finde-lectura", hora: "09:00", texto: "Lectura 20 min" },
-  { id: "finde-manual", hora: "10:00", texto: "Manual 30 min" },
+  { id: "finde-lectura", hora: "09:00", texto: "Lectura 20 min", habito: "lectura" },
+  { id: "finde-manual", hora: "10:00", texto: "Manual 30 min", habito: "manual" },
 ];
 
 // Tema y zona por día de la semana (lunes=1 … viernes=5), fases 2 y 3.
@@ -145,3 +184,88 @@ export function sumarDiasISO(iso: string, n: number): string {
 /** El rango total del plan (primer día de F1, último de F3). */
 export const PLAN_DESDE = FASES[0].desde;
 export const PLAN_HASTA = FASES[FASES.length - 1].hasta;
+
+// --- Parte 2: metas semanales y mensuales, y utilidades ------------------
+
+export const META_SEMANAL: Record<Fase["id"], Partial<Record<Indicador, number>>> = {
+  F1: { propietarios_nuevos: 25, seguimientos: 25, captaciones_alquiler: 2, colegas: 5 },
+  F2: {
+    propietarios_nuevos: 100,
+    seguimientos: 50,
+    captaciones_alquiler: 7,
+    captaciones_venta: 1,
+    interesados: 25,
+    visitas: 15,
+    postulaciones: 4,
+    colegas: 10,
+  },
+  F3: {
+    propietarios_nuevos: 75,
+    seguimientos: 50,
+    captaciones_alquiler: 5,
+    captaciones_venta: 1,
+    interesados: 25,
+    visitas: 12,
+    postulaciones: 3,
+    colegas: 5,
+  },
+};
+
+// Metas del mes (solo los meses con plan activo). "YYYY-MM".
+export const META_MENSUAL: Record<string, Partial<Record<Indicador, number>>> = {
+  "2027-01": { captaciones_alquiler: 20, captaciones_venta: 4, visitas: 50 },
+  "2027-02": { captaciones_alquiler: 20, captaciones_venta: 4, visitas: 50 },
+  "2027-03": { captaciones_alquiler: 20, captaciones_venta: 4, visitas: 50 },
+};
+
+/** Lunes (como "aaaa-mm-dd") de la semana de una fecha. */
+export function lunesISO(iso: string): string {
+  const dow = diaSemana(iso); // 0 dom … 6 sáb
+  const atras = (dow + 6) % 7; // días hasta el lunes
+  return sumarDiasISO(iso, -atras);
+}
+
+/** Los 7 días (lunes a domingo) de la semana de una fecha. */
+export function semanaDias(iso: string): string[] {
+  const lun = lunesISO(iso);
+  return Array.from({ length: 7 }, (_, i) => sumarDiasISO(lun, i));
+}
+
+/** Mes "aaaa-mm" de una fecha. */
+export function mesISO(iso: string): string {
+  return iso.slice(0, 7);
+}
+
+/** Primer y último día del mes de una fecha (como "aaaa-mm-dd"). */
+export function rangoMes(iso: string): { desde: string; hasta: string } {
+  const [a, m] = iso.split("-").map(Number);
+  const desde = `${a}-${String(m).padStart(2, "0")}-01`;
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  return { desde, hasta: `${a}-${String(m).padStart(2, "0")}-${String(ultimo).padStart(2, "0")}` };
+}
+
+/** Fase que manda en una semana: la del lunes, o la del primer día que tenga fase. */
+export function faseDeSemana(iso: string): Fase | null {
+  for (const d of semanaDias(iso)) {
+    const f = faseDe(d);
+    if (f) return f;
+  }
+  return null;
+}
+
+/** Color de una barra según el % logrado (verde ≥100, amarillo 60–99, rojo <60). */
+export function colorAvance(pct: number): "verde" | "amarillo" | "rojo" {
+  if (pct >= 100) return "verde";
+  if (pct >= 60) return "amarillo";
+  return "rojo";
+}
+
+const _PORTAREA: Record<string, { indicador?: Indicador; habito?: "lectura" | "manual" }> = {};
+for (const lista of [...Object.values(TAREAS_LABORALES), TAREAS_FINDE]) {
+  for (const t of lista) _PORTAREA[t.id] = { indicador: t.indicador, habito: t.habito };
+}
+/** Qué indicador (y/o hábito) corresponde a una tarea, por su id. */
+export function metaDeTarea(id: string): { indicador?: Indicador; habito?: "lectura" | "manual" } {
+  return _PORTAREA[id] ?? {};
+}
+

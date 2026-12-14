@@ -7,13 +7,18 @@ export function MiPlanCard({
   zona,
   hechas,
   total,
+  semanaPct,
+  semanaColor,
 }: {
   fase: string | null;
   tema: string | null;
   zona: string | null;
   hechas: number;
   total: number;
+  semanaPct: number | null;
+  semanaColor: "verde" | "amarillo" | "rojo";
 }) {
+  const BARRA = { verde: "bg-emerald-500", amarillo: "bg-amber-400", rojo: "bg-red-500" } as const;
   const pct = total ? Math.round((hechas / total) * 100) : 0;
   return (
     <Link
@@ -41,6 +46,17 @@ export function MiPlanCard({
             ? "🎉 ¡Día completo! Tocá para ver el detalle."
             : `${hechas} de ${total} tareas hechas. Tocá para completar.`}
       </p>
+      {semanaPct != null && (
+        <div className="mt-3 border-t border-white/15 pt-3">
+          <div className="flex items-center justify-between text-xs text-white/80">
+            <span>Avance de la semana</span>
+            <span>{semanaPct}%</span>
+          </div>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/15">
+            <div className={`h-full rounded-full ${BARRA[semanaColor]} transition-all`} style={{ width: `${Math.min(100, semanaPct)}%` }} />
+          </div>
+        </div>
+      )}
     </Link>
   );
 }
