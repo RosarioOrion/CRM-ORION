@@ -8,14 +8,17 @@ import { numeroWhatsApp } from "@/lib/seguimientos";
 import {
   CICLOS,
   ETAPAS_CONTACTO,
+  MOTIVOS_NO_DISPONIBLE,
   MOTIVOS_S12,
   USO_TASACION,
   type Etapa,
+  type MotivoNoDisponible,
   type MotivoS12,
   type UsoTasacion,
 } from "@/lib/captacion-flujo";
 import {
   marcarColega,
+  marcarNoDisponible,
   marcarSeguimientoCiclo,
   pasarAS12,
   pedirMasTiempoTasacion,
@@ -82,6 +85,8 @@ export function FlujoCaptacion({
   const [uso, setUso] = useState<UsoTasacion | null>(null);
   const [tasacionElegida, setTasacionElegida] = useState("");
   const [esColega, setEsColega] = useState(false);
+  const [noDisp, setNoDisp] = useState(false);
+  const [motivoNoDisp, setMotivoNoDisp] = useState<MotivoNoDisponible>("VENDIDA");
 
   const wa = numeroWhatsApp(d.telefono);
   const enContacto = ETAPAS_CONTACTO.includes(d.etapa);
@@ -101,7 +106,12 @@ export function FlujoCaptacion({
         else if (r && r.mensaje) {
           // La tarjeta desaparece (la captación se cerró): el aviso lo muestra la página.
           setAviso(r.mensaje);
-          router.replace(`/captaciones?colega=${r.mensaje.includes("no comparte") ? "no" : "comparte"}`, { scroll: false });
+          const aviso = r.mensaje.startsWith("🚫")
+            ? "nodisp"
+            : r.mensaje.includes("no comparte")
+              ? "no"
+              : "comparte";
+          router.replace(`/captaciones?colega=${aviso}`, { scroll: false });
           return;
         } else if (r && r.borrada) setAviso("Se borró y quedó en la Papelera (30 días).");
         router.refresh();
@@ -234,6 +244,14 @@ export function FlujoCaptacion({
             >
               🤝 Es colega
             </button>
+            <button
+              type="button"
+              disabled={!d.contactado || pending}
+              onClick={() => setNoDisp((v) => !v)}
+              className={btnGris}
+            >
+              🚫 Ya no está disponible
+            </button>
           </div>
         </div>
       )}
@@ -309,6 +327,9 @@ export function FlujoCaptacion({
             <button type="button" disabled={pending} onClick={() => setEsColega((v) => !v)} className={btnRosa}>
               🤝 Es colega
             </button>
+            <button type="button" disabled={pending} onClick={() => setNoDisp((v) => !v)} className={btnGris}>
+              🚫 Ya no está disponible
+            </button>
           </div>
         </div>
       )}
@@ -323,6 +344,36 @@ export function FlujoCaptacion({
             correr(() => marcarColega(d.id, datos));
           }}
         />
+      )}
+
+      {noDisp && (enContacto || enCiclo) && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-gray-300 p-2 dark:border-gray-600">
+          <select
+            value={motivoNoDisp}
+            onChange={(e) => setMotivoNoDisp(e.target.value as MotivoNoDisponible)}
+            className="rounded border border-gray-300 px-2 py-1 text-xs text-gray-800 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+          >
+            {(Object.keys(MOTIVOS_NO_DISPONIBLE) as MotivoNoDisponible[]).map((m) => (
+              <option key={m} value={m}>
+                {MOTIVOS_NO_DISPONIBLE[m]}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setNoDisp(false);
+              correr(() => marcarNoDisponible(d.id, motivoNoDisp));
+            }}
+            className={btnGris}
+          >
+            Cerrar captación
+          </button>
+          <p className="w-full text-[11px] text-gray-500 dark:text-gray-400">
+            Se cierra sin ir a la Papelera; el propietario queda en Contactos con una nota.
+          </p>
+        </div>
       )}
 
       {/* Motivo para pasar a S12 */}

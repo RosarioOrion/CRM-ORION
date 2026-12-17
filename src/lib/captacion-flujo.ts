@@ -73,6 +73,14 @@ export const MOTIVOS_S12 = {
 } as const;
 export type MotivoS12 = keyof typeof MOTIVOS_S12;
 
+/** "🚫 Ya no está disponible": la propiedad del aviso ya no se ofrece. */
+export const MOTIVOS_NO_DISPONIBLE = {
+  VENDIDA: "Ya se vendió",
+  ALQUILADA: "Ya se alquiló",
+  RETIRADA: "La retiró / ya no la ofrece",
+} as const;
+export type MotivoNoDisponible = keyof typeof MOTIVOS_NO_DISPONIBLE;
+
 export const USO_TASACION = {
   ENTREGADA: "Entregada al propietario",
   INTERNA: "Uso interno (para posicionarnos)",

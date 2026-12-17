@@ -147,8 +147,16 @@ export default async function CaptacionesPage({
       </div>
 
       {colega && (
-        <p className="mb-4 rounded-lg border border-pink-300 bg-pink-50 px-3 py-2 text-sm font-semibold text-pink-900 dark:border-pink-800 dark:bg-pink-900/20 dark:text-pink-100">
-          {colega === "no" ? (
+        <p
+          className={`mb-4 rounded-lg border px-3 py-2 text-sm font-semibold ${
+            colega === "nodisp"
+              ? "border-gray-300 bg-gray-50 text-gray-800 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              : "border-pink-300 bg-pink-50 text-pink-900 dark:border-pink-800 dark:bg-pink-900/20 dark:text-pink-100"
+          }`}
+        >
+          {colega === "nodisp" ? (
+            "🚫 Captación cerrada: ya no está disponible. El propietario quedó en Contactos con una nota."
+          ) : colega === "no" ? (
             "🤝 Asentado: colega que no comparte. Si el número vuelve a aparecer, Orion te avisa al verificarlo."
           ) : (
             <>
