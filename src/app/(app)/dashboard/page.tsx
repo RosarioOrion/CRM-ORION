@@ -18,8 +18,8 @@ import { SelectorAgente } from "../agenda/selector-agente";
 import { FraseDelDia } from "./frase-del-dia";
 import { fraseDelDia } from "@/lib/frase-del-dia";
 import { ahoraUY } from "@/lib/calendario";
-import { planDelDia, faseDeSemana, semanaDias, META_SEMANAL, metaDeTarea, colorAvance, type Indicador } from "@/lib/plan-fenix";
-import { contarRango, checksEntre } from "@/lib/plan-fenix-datos";
+import { planDelDia, conSeguimientoLunes, faseDeSemana, semanaDias, META_SEMANAL, metaDeTarea, colorAvance, type Indicador } from "@/lib/plan-fenix";
+import { contarRango, checksEntre, seguimientoLunesSemana } from "@/lib/plan-fenix-datos";
 import { planChecks } from "@/db/schema";
 import { MiPlanCard } from "./mi-plan-card";
 import { FondoCard } from "./fondo-card";
@@ -242,7 +242,7 @@ export default async function DashboardPage({
     fondoCard = { fondo: f.fondo, reservado: f.reservado, facturado: f.facturado };
     const n = ahoraUY();
     const hoyISO = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
-    const dia = planDelDia(hoyISO);
+    const dia = conSeguimientoLunes(planDelDia(hoyISO), await seguimientoLunesSemana(sesion!.userId, hoyISO, hoyISO));
     const chk = await db
       .select({ idTarea: planChecks.idTarea, hecho: planChecks.hecho })
       .from(planChecks)
