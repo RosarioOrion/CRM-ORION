@@ -9,11 +9,12 @@ import {
   PLAN_HASTA,
   fechaLarga,
   planDelDia,
+  conSeguimientoLunes,
   sumarDiasISO,
   PUNTOS_CONTROL,
 } from "@/lib/plan-fenix";
 import { checksDelDia } from "./actions";
-import { contarDia, rachasLectura } from "@/lib/plan-fenix-datos";
+import { contarDia, rachasLectura, seguimientoLunesSemana } from "@/lib/plan-fenix-datos";
 import { PlanCliente } from "./plan-cliente";
 import { PuntoControl } from "./punto-control";
 
@@ -35,12 +36,15 @@ export default async function MiPlanPage({ searchParams }: { searchParams: Promi
   const fecha = fechaParam && /^\d{4}-\d{2}-\d{2}$/.test(fechaParam) ? fechaParam : hoyUY();
   const hoy = hoyUY();
 
-  const dia = planDelDia(fecha);
-  const [checks, auto, rachas] = await Promise.all([
+  const [checks, autoDia, rachas, segLunes] = await Promise.all([
     checksDelDia(sesion.userId, fecha),
     contarDia(sesion.userId, fecha),
     rachasLectura(sesion.userId, hoy),
+    seguimientoLunesSemana(sesion.userId, fecha, hoy),
   ]);
+  // Seguimiento a propietarios: meta y logrado salen del Pipeline (lo pactado con cada dueño).
+  const dia = conSeguimientoLunes(planDelDia(fecha), segLunes);
+  const auto = { ...autoDia, seguimiento_lunes: segLunes?.hechos ?? 0 };
   const puntoControl = PUNTOS_CONTROL[fecha] ?? null;
 
   const anterior = sumarDiasISO(fecha, -1);

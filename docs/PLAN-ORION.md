@@ -130,7 +130,8 @@ cuando cambie algo.
   - Seguimientos: filas en `seguimientos` (incluye Pipeline y notas a contactos).
   - Visitas: `visitas` del día (menos canceladas).
   - Postulaciones / reservas: `reservas_venta` + `reservas_alquiler` creadas.
-  - **Colegas: manual** (no hay dato). "Propietarios antiguos" (F1) también manual.
+  - **Seguimiento a propietarios (`seguimiento_lunes`)**: la meta no es fija. Sale del Pipeline ("Seguimiento del lunes", `armarSeguimientoLunes`): a cuántos dueños les toca esta semana según lo pactado (semanal, cada 15 o 30 días; "sin seguimiento" no cuenta) y a cuántos ya se les hizo (`seguimientoLunesSemana`, solo para la semana actual; `conSeguimientoLunes` arma la tarea).
+  - "Propietarios antiguos" (F1) es manual. El indicador "Colegas" se sacó (dic. 2026, Rosario no sabía qué hacer a diario con él).
 - **Dos convenciones de fecha** (ver comentario en `plan-fenix-datos.ts`): `creado_en` es UTC real (día UY = 03:00→03:00 UTC); `fecha` de seguimientos/visitas es hora de pared UY (día = 00:00→00:00). El servidor corre en UTC.
 - En `/mi-plan`, cada tarea con meta muestra "logrado/meta" con el número automático y botones **+1 / −1** de ajuste manual (se guarda en `plan_checks.cantidad`; logrado = automático + ajuste). La casilla se marca sola al llegar a la meta (o a mano).
 - **`/mi-plan/semana`**: tabla por indicador con meta semanal, logrado, % y barra de color (verde ≥100, amarillo 60–99, rojo <60). Metas semanales por fase en `META_SEMANAL`. Debajo, % de días con lectura y manual cumplidos. Y el avance del mes (`META_MENSUAL`, solo ene/feb/mar 2027: alquiler 20, venta 4, visitas 50). Flechas para cambiar de semana.
@@ -140,7 +141,12 @@ cuando cambie algo.
 
 - Plan personal de Rosario, con fases y una lista de tareas por día para tachar. **Solo lo ve la CEO** (ítem de menú arriba de todo y tarjeta en Inicio, los dos con `esCEO`; la página redirige si no es CEO). No aparece con "Entrar como".
 - **Fases** (en `FASES`): F1 "Siembra" 14/12/2026–05/01/2027 (libres 25/12 y 01/01), F2 "Producción intensiva" 07/01–29/01/2027, F3 "Fábrica + Orion" 01/02–31/03/2027.
-- **Tareas** por fase (lunes a viernes) con hora, texto y meta opcional (`TAREAS_LABORALES`). Fin de semana: solo lectura y manual. Días libres: sin tareas. Días entre fases o fuera: se muestran lectura y manual para no cortar el hábito.
+- **Tareas** por fase (lunes a viernes) con hora, texto y meta opcional (`TAREAS_LABORALES`). Una tarea puede ir solo ciertos días (`dias`).
+- **Horarios (decisión de Rosario, dic. 2026):** a la mañana no se puede captar; llamar o escribir a propietarios rinde **de 15:30 a 18:30**. Por eso:
+  - a la mañana: "Buscar avisos de dueños y cargarlos en Orion" (meta de propietarios nuevos);
+  - 15:30: "Captación: llamar o escribir a los dueños cargados";
+  - **lunes 15:30: "Seguimiento a propietarios (lo pactado con cada uno)"**, con la meta del Pipeline. El martes aparece solo si quedó alguno pendiente. Ya no hay "Seguimientos" diarios con meta fija;
+  - lo que estaba en esa franja se movió: F1 manual a las 19:00 y propietarios antiguos a las 17:00; F2 visitas a las 11:00; F3 manual 14:00, visitas e interesados 14:30. Fin de semana: solo lectura y manual. Días libres: sin tareas. Días entre fases o fuera: se muestran lectura y manual para no cortar el hábito.
 - **Tema y zona por día** (fases 2 y 3: `TEMA_ZONA`; fase 1 solo zona: `ZONA_F1`).
 - **Tabla `plan_checks`** (`usuario_id`, `fecha` aaaa-mm-dd, `id_tarea`, `hecho`, `cantidad`, `nota`, único por los tres primeros). Las fechas son hora de Uruguay (`ahoraUY`).
 - La página `/mi-plan` muestra el día de hoy, con encabezado (fase, tema, zona), barra de avance, casillas para tachar, campo "logrado / meta" y flechas para ver el día anterior o siguiente (dentro del rango del plan). La tarjeta de Inicio lleva a `/mi-plan` con el avance de hoy.

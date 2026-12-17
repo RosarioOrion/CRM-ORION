@@ -4,38 +4,40 @@
 // Uruguay), así que comparar textos alcanza y no hay líos de zona horaria.
 
 // Indicadores que se pueden contar solos desde los datos de Orion (ver
-// src/lib/plan-fenix-datos.ts). "colegas" no tiene dato → carga manual.
+// src/lib/plan-fenix-datos.ts). "seguimiento_lunes" es el seguimiento a
+// propietarios que toca esta semana según la frecuencia pactada con cada uno
+// (Pipeline): su meta se calcula al mostrar el día.
 export type Indicador =
   | "propietarios_nuevos"
   | "seguimientos"
+  | "seguimiento_lunes"
   | "captaciones_alquiler"
   | "captaciones_venta"
   | "interesados"
   | "visitas"
-  | "postulaciones"
-  | "colegas";
+  | "postulaciones";
 
 export const INDICADOR_LABEL: Record<Indicador, string> = {
   propietarios_nuevos: "Propietarios nuevos",
   seguimientos: "Seguimientos",
+  seguimiento_lunes: "Seguimiento a propietarios (lunes)",
   captaciones_alquiler: "Captaciones de alquiler",
   captaciones_venta: "Captaciones de venta",
   interesados: "Interesados calificados",
   visitas: "Visitas",
   postulaciones: "Postulaciones / reservas",
-  colegas: "Colegas",
 };
 
-/** Los que se cuentan solos. "colegas" no: es manual. */
+/** Los que se cuentan solos. */
 export const INDICADOR_AUTO: Record<Indicador, boolean> = {
   propietarios_nuevos: true,
   seguimientos: true,
+  seguimiento_lunes: true,
   captaciones_alquiler: true,
   captaciones_venta: true,
   interesados: true,
   visitas: true,
   postulaciones: true,
-  colegas: false,
 };
 
 export type TareaPlan = {
@@ -49,6 +51,8 @@ export type TareaPlan = {
   indicador?: Indicador;
   /** Hábito diario para el % semanal de lectura/manual. */
   habito?: "lectura" | "manual";
+  /** Solo estos días de la semana (1 lunes … 5 viernes). Sin esto: todos. */
+  dias?: number[];
 };
 
 export type Fase = {
@@ -67,36 +71,50 @@ export const FASES: Fase[] = [
 ];
 
 // Tareas de lunes a viernes, por fase (en orden de hora).
+// Decisión de Rosario (dic. 2026): llamar o escribir a propietarios rinde de
+// 15:30 a 18:30, así que la captación (contacto) y el seguimiento van a la
+// tarde; a la mañana se buscan los avisos y se cargan en Orion. El seguimiento
+// a propietarios es los lunes (martes si quedó pendiente) y su meta sale del
+// Pipeline: a quién le toca esta semana según lo pactado (semanal, cada 15 o
+// 30 días; los que no quieren seguimiento no cuentan).
+const SEGUIMIENTO_LUNES: TareaPlan = {
+  id: "seg-lunes",
+  hora: "15:30",
+  texto: "Seguimiento a propietarios (lo pactado con cada uno)",
+  indicador: "seguimiento_lunes",
+  dias: [1, 2],
+};
+
 const TAREAS_LABORALES: Record<Fase["id"], TareaPlan[]> = {
   F1: [
-    { id: "f1-cap-nuevos", hora: "08:00", texto: "Captación Marketplace: propietarios nuevos", meta: 5, indicador: "propietarios_nuevos" },
-    { id: "f1-cap-antiguos", hora: "08:00", texto: "Propietarios antiguos", meta: 3 },
     { id: "f1-lectura", hora: "09:00", texto: "Lectura de mentalidad 20 min", habito: "lectura" },
-    { id: "f1-manual", hora: "18:00", texto: "Manual 30 min", habito: "manual" },
-    { id: "f1-seguimientos", hora: "18:30", texto: "Seguimientos", meta: 2, indicador: "seguimientos" },
-    { id: "f1-colega", hora: "18:30", texto: "Colega", meta: 1, indicador: "colegas" },
+    { id: "f1-cap-nuevos", hora: "10:00", texto: "Buscar avisos de dueños (Marketplace y portales) y cargarlos en Orion", meta: 5, indicador: "propietarios_nuevos" },
+    SEGUIMIENTO_LUNES,
+    { id: "f1-cap-contacto", hora: "15:30", texto: "Captación: llamar o escribir a los dueños cargados" },
+    { id: "f1-cap-antiguos", hora: "17:00", texto: "Propietarios antiguos", meta: 3 },
+    { id: "f1-manual", hora: "19:00", texto: "Manual 30 min", habito: "manual" },
     { id: "f1-orion", hora: "20:30", texto: "Registrar todo en Orion" },
   ],
   F2: [
     { id: "f2-lectura", hora: "07:30", texto: "Lectura 20 min", habito: "lectura" },
     { id: "f2-agenda", hora: "08:00", texto: "Revisar agenda y semáforo" },
-    { id: "f2-cap", hora: "08:30", texto: "Captación: propietarios nuevos", meta: 20, indicador: "propietarios_nuevos" },
-    { id: "f2-seguimientos", hora: "11:00", texto: "Seguimientos", meta: 10, indicador: "seguimientos" },
+    { id: "f2-cap", hora: "08:30", texto: "Buscar avisos de dueños y cargarlos en Orion", meta: 20, indicador: "propietarios_nuevos" },
+    { id: "f2-visitas", hora: "11:00", texto: "Visitas del corredor", meta: 3, indicador: "visitas" },
     { id: "f2-publicaciones", hora: "12:00", texto: "Publicaciones" },
     { id: "f2-manual", hora: "13:30", texto: "Manual 30 min", habito: "manual" },
     { id: "f2-interesados", hora: "14:00", texto: "Interesados calificados", meta: 5, indicador: "interesados" },
-    { id: "f2-colegas", hora: "14:00", texto: "Colegas", meta: 2, indicador: "colegas" },
-    { id: "f2-visitas", hora: "15:00", texto: "Visitas del corredor", meta: 3, indicador: "visitas" },
+    SEGUIMIENTO_LUNES,
+    { id: "f2-cap-contacto", hora: "15:30", texto: "Captación: llamar o escribir a los dueños cargados" },
     { id: "f2-orion", hora: "18:30", texto: "Cierre en Orion" },
   ],
   F3: [
-    { id: "f3-cap", hora: "07:15", texto: "Captación: propietarios nuevos", meta: 15, indicador: "propietarios_nuevos" },
+    { id: "f3-cap", hora: "07:15", texto: "Buscar avisos de dueños y cargarlos en Orion", meta: 15, indicador: "propietarios_nuevos" },
     { id: "f3-lectura", hora: "08:00", texto: "Lectura 20 min", habito: "lectura" },
-    { id: "f3-seguimientos", hora: "08:20", texto: "Seguimientos", meta: 10, indicador: "seguimientos" },
-    { id: "f3-manual", hora: "15:30", texto: "Manual 30 min", habito: "manual" },
-    { id: "f3-visitas", hora: "16:00", texto: "Visitas", meta: 2, indicador: "visitas" },
-    { id: "f3-interesados", hora: "16:00", texto: "Interesados", meta: 5, indicador: "interesados" },
-    { id: "f3-colega", hora: "16:00", texto: "Colega", meta: 1, indicador: "colegas" },
+    { id: "f3-manual", hora: "14:00", texto: "Manual 30 min", habito: "manual" },
+    { id: "f3-visitas", hora: "14:30", texto: "Visitas", meta: 2, indicador: "visitas" },
+    { id: "f3-interesados", hora: "14:30", texto: "Interesados", meta: 5, indicador: "interesados" },
+    SEGUIMIENTO_LUNES,
+    { id: "f3-cap-contacto", hora: "15:30", texto: "Captación: llamar o escribir a los dueños cargados" },
     { id: "f3-orion", hora: "18:30", texto: "Cierre en Orion" },
   ],
 };
@@ -162,7 +180,34 @@ export function planDelDia(iso: string): DiaPlan {
   }
   const tema = fase.id === "F1" ? null : TEMA_ZONA[dow]?.tema ?? null;
   const zona = fase.id === "F1" ? ZONA_F1[dow] ?? null : TEMA_ZONA[dow]?.zona ?? null;
-  return { fecha: iso, tipo: "LABORAL", fase, tema, zona, tareas: TAREAS_LABORALES[fase.id] };
+  const tareas = TAREAS_LABORALES[fase.id].filter((t) => !t.dias || t.dias.includes(dow));
+  return { fecha: iso, tipo: "LABORAL", fase, tema, zona, tareas };
+}
+
+/**
+ * Completa la tarea "Seguimiento a propietarios" con lo que toca esta semana
+ * (Pipeline). Sin datos (otra semana): queda sin meta. El martes solo aparece
+ * si quedó alguno pendiente del lunes.
+ */
+export function conSeguimientoLunes(
+  dia: DiaPlan,
+  datos: { total: number; hechos: number } | null
+): DiaPlan {
+  if (!dia.tareas.some((t) => t.indicador === "seguimiento_lunes")) return dia;
+  const dow = diaSemana(dia.fecha);
+  const tareas = dia.tareas
+    .filter((t) => !(t.indicador === "seguimiento_lunes" && dow === 2 && (!datos || datos.hechos >= datos.total)))
+    .map((t) => {
+      if (t.indicador !== "seguimiento_lunes" || !datos) return t;
+      const texto =
+        datos.total === 0
+          ? `${t.texto} · esta semana no le toca a nadie`
+          : dow === 2
+            ? "Seguimientos a propietarios que quedaron del lunes"
+            : t.texto;
+      return { ...t, texto, meta: datos.total };
+    });
+  return { ...dia, tareas };
 }
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -188,26 +233,22 @@ export const PLAN_HASTA = FASES[FASES.length - 1].hasta;
 // --- Parte 2: metas semanales y mensuales, y utilidades ------------------
 
 export const META_SEMANAL: Record<Fase["id"], Partial<Record<Indicador, number>>> = {
-  F1: { propietarios_nuevos: 25, seguimientos: 25, captaciones_alquiler: 2, colegas: 5 },
+  F1: { propietarios_nuevos: 25, captaciones_alquiler: 2 },
   F2: {
     propietarios_nuevos: 100,
-    seguimientos: 50,
     captaciones_alquiler: 7,
     captaciones_venta: 1,
     interesados: 25,
     visitas: 15,
     postulaciones: 4,
-    colegas: 10,
   },
   F3: {
     propietarios_nuevos: 75,
-    seguimientos: 50,
     captaciones_alquiler: 5,
     captaciones_venta: 1,
     interesados: 25,
     visitas: 12,
     postulaciones: 3,
-    colegas: 5,
   },
 };
 

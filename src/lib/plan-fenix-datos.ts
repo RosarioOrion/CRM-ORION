@@ -10,11 +10,12 @@ import {
   planChecks,
 } from "@/db/schema";
 import { rolesDe } from "@/lib/contactos";
-import type { Indicador } from "@/lib/plan-fenix";
+import { lunesISO, type Indicador } from "@/lib/plan-fenix";
+import { armarSeguimientoLunes } from "@/lib/seguimiento-lunes";
 
 // Cuenta automática de los indicadores de "Mi Plan" desde los datos reales
 // de Orion, para un rango de días en hora de Uruguay (ver el mapeo en
-// docs/PLAN-ORION.md). "colegas" no se cuenta: es manual.
+// docs/PLAN-ORION.md). "seguimiento_lunes" se calcula aparte (seguimientoLunesSemana).
 //
 // Dos convenciones de fecha conviven en Orion:
 //  - `creado_en` (contactos, propiedades, reservas): instante real en UTC.
@@ -27,12 +28,12 @@ export type Conteo = Record<Indicador, number>;
 const ceros = (): Conteo => ({
   propietarios_nuevos: 0,
   seguimientos: 0,
+  seguimiento_lunes: 0,
   captaciones_alquiler: 0,
   captaciones_venta: 0,
   interesados: 0,
   visitas: 0,
   postulaciones: 0,
-  colegas: 0,
 });
 
 /** Cuenta los indicadores automáticos de un rango de días (inclusive). */
@@ -162,4 +163,24 @@ export async function rachasLectura(
     else break;
   }
   return { actual, record };
+}
+
+/**
+ * Seguimiento a propietarios de esta semana (el mismo cálculo que
+ * "Seguimiento del lunes" en el Pipeline): a cuántos dueños les toca según la
+ * frecuencia pactada y a cuántos ya se les hizo. Solo para la semana actual;
+ * para otra semana devuelve null.
+ */
+export async function seguimientoLunesSemana(
+  usuarioId: string,
+  fechaISO: string,
+  hoyISO: string
+): Promise<{ total: number; hechos: number } | null> {
+  if (lunesISO(fechaISO) !== lunesISO(hoyISO)) return null;
+  try {
+    const lista = await armarSeguimientoLunes(usuarioId);
+    return { total: lista.length, hechos: lista.filter((d) => d.hecho).length };
+  } catch {
+    return null;
+  }
 }
