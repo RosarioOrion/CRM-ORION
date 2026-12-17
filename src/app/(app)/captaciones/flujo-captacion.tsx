@@ -15,6 +15,7 @@ import {
   type UsoTasacion,
 } from "@/lib/captacion-flujo";
 import {
+  marcarColega,
   marcarSeguimientoCiclo,
   pasarAS12,
   pedirMasTiempoTasacion,
@@ -24,6 +25,9 @@ import {
   resultadoTasacion,
 } from "./flujo-actions";
 import { convertirEnPropiedad, eliminarCaptacion } from "./actions";
+import type { DatosColega } from "./flujo-actions";
+import { TIPOS_PROPIEDAD } from "@/lib/propiedades";
+import { TIPO_A_DEFINIR } from "@/lib/captacion-verificar";
 
 // Botonera de cada captación según su etapa: contactar (llamar / WhatsApp),
 // marcar qué pasó, seguimientos S8/S12, tasación y publicar.
@@ -33,6 +37,8 @@ export type DatosFlujo = {
   etapa: Etapa;
   operacion: string;
   titulo: string;
+  tipo: string;
+  zona: string | null;
   contactoNombre: string;
   telefono: string | null;
   contactado: boolean;
@@ -49,6 +55,7 @@ const btn =
   "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 const btnGris = `${btn} border-gray-300 text-gray-700 hover:border-orion-navy hover:text-orion-navy dark:border-gray-600 dark:text-gray-200`;
 const btnVerde = `${btn} border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300`;
+const btnRosa = `${btn} border-pink-300 bg-pink-50 text-pink-800 hover:bg-pink-100 dark:border-pink-800 dark:bg-pink-900/30 dark:text-pink-300`;
 const btnAmbar = `${btn} border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300`;
 
 export function FlujoCaptacion({
@@ -74,20 +81,29 @@ export function FlujoCaptacion({
   const [motivo, setMotivo] = useState<MotivoS12>("PROBAR_SOLOS");
   const [uso, setUso] = useState<UsoTasacion | null>(null);
   const [tasacionElegida, setTasacionElegida] = useState("");
+  const [esColega, setEsColega] = useState(false);
 
   const wa = numeroWhatsApp(d.telefono);
   const enContacto = ETAPAS_CONTACTO.includes(d.etapa);
   const enCiclo = d.etapa === "S8" || d.etapa === "S12";
   const puedeContactar = enContacto || (enCiclo && !d.cicloTerminado);
 
-  function correr(accion: () => Promise<{ ok?: boolean; borrada?: boolean; error?: string } | void>, confirmar?: string) {
+  function correr(
+    accion: () => Promise<{ ok?: boolean; borrada?: boolean; error?: string; mensaje?: string } | void>,
+    confirmar?: string
+  ) {
     if (confirmar && !window.confirm(confirmar)) return;
     setError(null);
     start(async () => {
       try {
         const r = await accion();
         if (r && r.error) setError(r.error);
-        else if (r && r.borrada) setAviso("Se borró y quedó en la Papelera (30 días).");
+        else if (r && r.mensaje) {
+          // La tarjeta desaparece (la captación se cerró): el aviso lo muestra la página.
+          setAviso(r.mensaje);
+          router.replace(`/captaciones?colega=${r.mensaje.includes("no comparte") ? "no" : "comparte"}`, { scroll: false });
+          return;
+        } else if (r && r.borrada) setAviso("Se borró y quedó en la Papelera (30 días).");
         router.refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : "No se pudo guardar.");
@@ -210,6 +226,14 @@ export function FlujoCaptacion({
             >
               ✅ Nos autorizó → {destinoAutorizo}
             </button>
+            <button
+              type="button"
+              disabled={!d.contactado || pending}
+              onClick={() => setEsColega((v) => !v)}
+              className={btnRosa}
+            >
+              🤝 Es colega
+            </button>
           </div>
         </div>
       )}
@@ -282,8 +306,23 @@ export function FlujoCaptacion({
             >
               ✅ Nos autorizó → {destinoAutorizo}
             </button>
+            <button type="button" disabled={pending} onClick={() => setEsColega((v) => !v)} className={btnRosa}>
+              🤝 Es colega
+            </button>
           </div>
         </div>
+      )}
+
+      {esColega && (enContacto || enCiclo) && (
+        <FormColega
+          d={d}
+          pending={pending}
+          onCancelar={() => setEsColega(false)}
+          onGuardar={(datos) => {
+            setEsColega(false);
+            correr(() => marcarColega(d.id, datos));
+          }}
+        />
       )}
 
       {/* Motivo para pasar a S12 */}
@@ -432,6 +471,110 @@ export function FlujoCaptacion({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+const campoChico =
+  "w-full rounded border border-gray-300 px-2 py-1 text-xs text-gray-800 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100";
+
+/** Ficha corta "🤝 Es colega": quién es, si comparte y (si comparte) datos para cruzar con búsquedas. */
+function FormColega({
+  d,
+  pending,
+  onCancelar,
+  onGuardar,
+}: {
+  d: DatosFlujo;
+  pending: boolean;
+  onCancelar: () => void;
+  onGuardar: (datos: DatosColega) => void;
+}) {
+  const [v, setV] = useState<DatosColega>({
+    colega: "",
+    inmobiliaria: "",
+    comparte: true,
+    honorarios: "",
+    tipo: d.tipo === TIPO_A_DEFINIR ? "" : d.tipo,
+    zona: d.zona ?? "",
+    precio: "",
+    moneda: d.operacion === "ALQUILER" ? "UYU" : "USD",
+    dormitorios: "",
+  });
+  const set = (k: keyof DatosColega) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  const valido = v.colega.trim().length >= 2 || v.inmobiliaria.trim().length >= 2;
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-pink-200 bg-pink-50/40 p-2 dark:border-pink-900 dark:bg-pink-900/10">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-pink-700 dark:text-pink-300">
+        🤝 Es colega (agente o inmobiliaria)
+      </p>
+      <div className="grid grid-cols-2 gap-1.5">
+        <input value={v.colega} onChange={set("colega")} placeholder="Nombre del agente" className={campoChico} />
+        <input value={v.inmobiliaria} onChange={set("inmobiliaria")} placeholder="Inmobiliaria" className={campoChico} />
+      </div>
+      <div className="flex flex-wrap gap-3 text-xs text-gray-700 dark:text-gray-200">
+        <label className="flex items-center gap-1">
+          <input type="radio" name={`comparte-${d.id}`} checked={v.comparte} onChange={() => setV({ ...v, comparte: true })} />
+          Comparte
+        </label>
+        <label className="flex items-center gap-1">
+          <input type="radio" name={`comparte-${d.id}`} checked={!v.comparte} onChange={() => setV({ ...v, comparte: false })} />
+          No comparte
+        </label>
+      </div>
+      {v.comparte && (
+        <div className="grid grid-cols-2 gap-1.5">
+          <input
+            value={v.honorarios}
+            onChange={set("honorarios")}
+            placeholder="Honorarios (ej. 50 %)"
+            className={`${campoChico} col-span-2`}
+          />
+          <select value={v.tipo} onChange={set("tipo")} className={campoChico}>
+            <option value="">Tipo…</option>
+            {TIPOS_PROPIEDAD.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <input value={v.zona} onChange={set("zona")} placeholder="Barrio / zona" className={campoChico} />
+          <div className="flex gap-1">
+            <select value={v.moneda} onChange={set("moneda")} className={`${campoChico} w-auto`}>
+              <option value="USD">USD</option>
+              <option value="UYU">$</option>
+            </select>
+            <input value={v.precio} onChange={set("precio")} inputMode="numeric" placeholder="Precio" className={campoChico} />
+          </div>
+          <input
+            value={v.dormitorios}
+            onChange={set("dormitorios")}
+            inputMode="numeric"
+            placeholder="Dormitorios"
+            className={campoChico}
+          />
+          <p className="col-span-2 text-[11px] text-gray-500 dark:text-gray-400">
+            Con tipo y barrio, Orion la cruza con las búsquedas en Coincidencias.
+          </p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          disabled={!valido || pending}
+          onClick={() => onGuardar(v)}
+          className={btnRosa}
+        >
+          {v.comparte ? "Guardar en Propiedades de colegas" : "Asentar: no comparte"}
+        </button>
+        <button type="button" onClick={onCancelar} className={btnGris}>
+          Cancelar
+        </button>
+      </div>
+      <p className="text-[11px] text-gray-500 dark:text-gray-400">
+        La captación se cierra (no va a la Papelera) y el contacto pasa a “Colega”.
+      </p>
     </div>
   );
 }

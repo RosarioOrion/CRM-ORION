@@ -272,6 +272,40 @@ const SENTENCIAS = [
   sql`ALTER TABLE frases_inicio ADD COLUMN IF NOT EXISTS fuente text`,
   sql`ALTER TABLE frases_inicio ADD COLUMN IF NOT EXISTS categoria text`,
   sql`ALTER TABLE frases_inicio ADD COLUMN IF NOT EXISTS origen text NOT NULL DEFAULT 'PROPIA'`,
+  // Propiedades de colegas (captación → "🤝 Es colega") y sus avisos de coincidencia.
+  sql`CREATE TABLE IF NOT EXISTS propiedades_colegas (
+    id text PRIMARY KEY,
+    agente_id text NOT NULL REFERENCES usuarios(id),
+    colega text NOT NULL,
+    inmobiliaria text,
+    telefono text,
+    telefono_norm text,
+    comparte boolean NOT NULL,
+    honorarios text,
+    titulo text NOT NULL,
+    operacion operacion NOT NULL,
+    tipo text NOT NULL,
+    zona text,
+    direccion text,
+    precio integer,
+    moneda text NOT NULL DEFAULT 'USD',
+    dormitorios integer,
+    banos integer,
+    link text,
+    notas text,
+    activa boolean NOT NULL DEFAULT true,
+    confirmada_en timestamp NOT NULL DEFAULT now(),
+    creado_en timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE INDEX IF NOT EXISTS propiedades_colegas_tel_idx ON propiedades_colegas (telefono_norm)`,
+  sql`CREATE TABLE IF NOT EXISTS coincidencias_colegas_avisadas (
+    id text PRIMARY KEY,
+    busqueda_id text NOT NULL,
+    propiedad_colega_id text NOT NULL REFERENCES propiedades_colegas(id),
+    agente_id text NOT NULL REFERENCES usuarios(id),
+    nota text,
+    creado_en timestamp NOT NULL DEFAULT now()
+  )`,
   // Filosofía de Orion (Rosario): se carga una sola vez en Ajustes → Filosofía.
   sql.raw(`DO $f$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM datos_cargados WHERE clave = 'filosofia-orion') THEN

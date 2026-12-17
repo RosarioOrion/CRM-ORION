@@ -3,7 +3,7 @@
 import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { captaciones, contactos, propiedades, usuarios } from "@/db/schema";
+import { captaciones, contactos, propiedades, propiedadesColegas, usuarios } from "@/db/schema";
 import { obtenerSesion } from "@/lib/auth";
 import { normalizarTelefono } from "@/lib/duplicados";
 import { esOrigenValido, rolesDe } from "@/lib/contactos";
@@ -16,6 +16,7 @@ import {
   type PropiedadComparable,
 } from "@/lib/captacion-verificar";
 import { registrar } from "@/lib/registro-actividad";
+import { textoAvisoColega } from "@/lib/colegas";
 
 // "Verificar teléfono" al empezar una captación: busca el número en los
 // contactos de TODO el equipo y, si alguien lo tiene, qué propiedades está
@@ -38,7 +39,42 @@ export type RegistroTelefono = {
   trabajos: TrabajoExistente[];
 };
 
-export type VerificacionTelefono = { error?: string; registros?: RegistroTelefono[] };
+export type VerificacionTelefono = {
+  error?: string;
+  registros?: RegistroTelefono[];
+  /** Avisos si el número ya se marcó como colega (🤝 Es colega). */
+  colegas?: string[];
+};
+
+/** ¿Este número ya se marcó como colega? (para no volver a llamarlo como dueño) */
+async function avisosColega(tel: string): Promise<string[]> {
+  try {
+    const filas = await db
+      .select({
+        colega: propiedadesColegas.colega,
+        inmobiliaria: propiedadesColegas.inmobiliaria,
+        comparte: propiedadesColegas.comparte,
+        honorarios: propiedadesColegas.honorarios,
+        agente: usuarios.nombre,
+        creadoEn: propiedadesColegas.creadoEn,
+      })
+      .from(propiedadesColegas)
+      .innerJoin(usuarios, eq(propiedadesColegas.agenteId, usuarios.id))
+      .where(eq(propiedadesColegas.telefonoNorm, tel))
+      .orderBy(desc(propiedadesColegas.creadoEn));
+    const vistos = new Set<string>();
+    return filas
+      .map((f) => `${textoAvisoColega(f)} · lo marcó ${f.agente} el ${fecha(f.creadoEn)}`)
+      .filter((t) => {
+        const clave = t.split(" · lo marcó")[0];
+        if (vistos.has(clave)) return false;
+        vistos.add(clave);
+        return true;
+      });
+  } catch {
+    return [];
+  }
+}
 
 const fecha = (d: Date) =>
   d.toLocaleDateString("es-UY", { timeZone: "America/Montevideo", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -128,7 +164,7 @@ export async function verificarTelefono(telefono: string): Promise<VerificacionT
   if (!sesion) return { error: "Sesión expirada, volvé a ingresar." };
   const r = await registrosDelTelefono(telefono);
   if (!r) return { error: "Ingresá un teléfono válido (al menos 6 números)." };
-  return { registros: armarRegistros(sesion.userId, r) };
+  return { registros: armarRegistros(sesion.userId, r), colegas: await avisosColega(r.tel) };
 }
 
 export type ResultadoCaptacion = {

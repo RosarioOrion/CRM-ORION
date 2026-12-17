@@ -3,10 +3,14 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { captaciones, tasaciones } from "@/db/schema";
+import { captaciones, contactos, propiedadesColegas, tasaciones } from "@/db/schema";
 import { obtenerSesion } from "@/lib/auth";
 import { registrar } from "@/lib/registro-actividad";
 import { borrarCaptacion } from "@/lib/captacion-borrar";
+import { dependenciasContacto } from "@/lib/eliminar";
+import { normalizarTelefono } from "@/lib/duplicados";
+import { rolesDe } from "@/lib/contactos";
+import { nombreColega } from "@/lib/colegas";
 import {
   calcularPlazo,
   CICLOS,
@@ -23,7 +27,7 @@ import {
 
 // Acciones del circuito de captación (ver src/lib/captacion-flujo.ts).
 
-type Resultado = { ok?: boolean; borrada?: boolean; error?: string };
+type Resultado = { ok?: boolean; borrada?: boolean; error?: string; mensaje?: string };
 type Captacion = typeof captaciones.$inferSelect;
 
 async function miCaptacion(id: string): Promise<{ yo: string; c: Captacion } | { error: string }> {
@@ -217,4 +221,107 @@ async function vincular(captacionId: string, tasacionId: string, texto: string) 
     .set({ tasacionId, historial: paso(r.c, texto) })
     .where(eq(captaciones.id, captacionId));
   revalidatePath("/captaciones");
+}
+
+export type DatosColega = {
+  colega: string;
+  inmobiliaria: string;
+  comparte: boolean;
+  honorarios: string;
+  tipo: string;
+  zona: string;
+  precio: string;
+  moneda: string;
+  dormitorios: string;
+};
+
+const entero = (v: string) => {
+  const n = parseInt(v.replace(/[^\d]/g, ""), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * 🤝 Es colega: el aviso parecía de dueño pero es de un agente o una
+ * inmobiliaria. La captación se cierra (no va a la Papelera: queda asentada
+ * en Propiedades de colegas), el contacto pasa a ser "Colega" y, si comparte,
+ * la ficha entra en Coincidencias.
+ */
+export async function marcarColega(id: string, d: DatosColega): Promise<Resultado> {
+  const r = await miCaptacion(id);
+  if ("error" in r) return r;
+  const { c, yo } = r;
+  const etapa = c.etapa as Etapa;
+  if (!ETAPAS_CONTACTO.includes(etapa) && etapa !== "S8" && etapa !== "S12")
+    return { error: "En esta etapa no corresponde." };
+  const colega = d.colega.trim();
+  const inmobiliaria = d.inmobiliaria.trim();
+  if (colega.length < 2 && inmobiliaria.length < 2) return { error: "Poné el nombre del colega o de la inmobiliaria." };
+
+  const [contacto] = await db.select().from(contactos).where(eq(contactos.id, c.contactoId));
+  const telefono = contacto?.telefono ?? null;
+  const motivo = d.comparte
+    ? `🤝 Colega – comparte${d.honorarios.trim() ? ` (${d.honorarios.trim()})` : ""}`
+    : "🤝 Colega – no comparte";
+  const notas = [
+    c.notas,
+    ...(c.historial ?? []).map(
+      (h) =>
+        `${new Date(h.fecha).toLocaleDateString("es-UY", { timeZone: "America/Montevideo", day: "2-digit", month: "2-digit" })} · ${h.texto}`
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  await db.insert(propiedadesColegas).values({
+    agenteId: yo,
+    colega: colega || inmobiliaria,
+    inmobiliaria: inmobiliaria || null,
+    telefono,
+    telefonoNorm: normalizarTelefono(telefono),
+    comparte: d.comparte,
+    honorarios: d.comparte ? d.honorarios.trim() || null : null,
+    titulo: c.titulo,
+    operacion: c.operacion,
+    tipo: d.tipo.trim() || c.tipo,
+    zona: d.zona.trim() || c.zona,
+    direccion: c.direccion,
+    precio: d.comparte ? entero(d.precio) : null,
+    moneda: d.moneda === "UYU" ? "UYU" : "USD",
+    dormitorios: d.comparte ? entero(d.dormitorios) : null,
+    link: c.link,
+    notas: notas || null,
+    activa: d.comparte,
+  });
+
+  // El contacto pasa a ser "Colega". Si solo existía por esta captación,
+  // deja de ser propietario y toma el nombre del colega.
+  if (contacto && contacto.agenteId === yo) {
+    const dep = await dependenciasContacto(contacto.id);
+    const soloEsta = dep.propiedadesComoDueno.length === 0 && dep.captaciones <= 1;
+    const roles = soloEsta
+      ? rolesDe({ categoria: "COLEGA", roles: (contacto.roles ?? []).filter((x) => !x.startsWith("PROPIETARIO_")) })
+      : rolesDe({ categoria: contacto.categoria, roles: [...(contacto.roles ?? []), "COLEGA"] });
+    await db
+      .update(contactos)
+      .set({
+        roles,
+        categoria: roles[0],
+        ...(soloEsta ? { nombre: nombreColega(colega || inmobiliaria, inmobiliaria || null) } : {}),
+        notas: [contacto.notas, `${motivo} · aviso: ${c.titulo}`].filter(Boolean).join("\n"),
+      })
+      .where(eq(contactos.id, contacto.id));
+  }
+
+  await db.delete(captaciones).where(eq(captaciones.id, c.id));
+  await registrar(`Captación: ${motivo.replace(/^\S+ /, "")}`, { entidad: "captacion", id: c.id, detalle: c.titulo });
+  revalidatePath("/captaciones");
+  revalidatePath("/colegas");
+  revalidatePath("/coincidencias");
+  revalidatePath("/contactos");
+  return {
+    ok: true,
+    mensaje: d.comparte
+      ? "🤝 Guardada en Propiedades de colegas: entra en Coincidencias."
+      : "🤝 Asentado: colega que no comparte. El número avisa si vuelve a aparecer.",
+  };
 }

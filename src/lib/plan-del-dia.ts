@@ -6,9 +6,11 @@ import {
   contactos,
   pipelineAcciones,
   propiedades,
+  propiedadesColegas,
   seguimientos,
   visitas,
 } from "@/db/schema";
+import { DIAS_VIGENCIA_COLEGA, pideConfirmar } from "@/lib/colegas";
 import { ahoraUY, TIPO_EVENTO_ICONO, TIPO_EVENTO_LABEL, esTipoEvento } from "@/lib/calendario";
 import { limpiarTitulo } from "@/lib/propiedades";
 import { estadoSeguimiento, numeroWhatsApp, SIN_RESPUESTA_TOPE, type SeguimientoMin } from "@/lib/seguimientos";
@@ -424,6 +426,27 @@ async function captacionesDelDia(yo: string, finHoy: Date): Promise<ItemPlan[]> 
       urgente: horas < 12,
       horas,
     });
+  }
+  // Propiedades de colegas cargadas por mí que pasaron 30 días sin confirmar.
+  try {
+    const mias = await db
+      .select({ confirmadaEn: propiedadesColegas.confirmadaEn })
+      .from(propiedadesColegas)
+      .where(
+        and(eq(propiedadesColegas.agenteId, yo), eq(propiedadesColegas.comparte, true), eq(propiedadesColegas.activa, true))
+      );
+    const n = mias.filter((m) => pideConfirmar(m.confirmadaEn, ahora)).length;
+    if (n > 0)
+      items.push({
+        id: "colegas-confirmar",
+        titulo: `🤝 ${n} propiedad${n === 1 ? "" : "es"} de colegas para confirmar`,
+        detalle: `Pasaron ${DIAS_VIGENCIA_COLEGA} días: preguntá si siguen disponibles y marcalo`,
+        href: "/colegas?ver=confirmar",
+        urgente: false,
+        horas: Number.MAX_SAFE_INTEGER,
+      });
+  } catch {
+    // tabla de colegas todavía no creada
   }
   items.sort((a, b) => a.horas - b.horas);
   return items.map((it) => ({ id: it.id, titulo: it.titulo, detalle: it.detalle, href: it.href, urgente: it.urgente }));

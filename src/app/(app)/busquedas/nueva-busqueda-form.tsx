@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { crearBusqueda, type BusquedaState } from "./actions";
 import { TIPOS_PROPIEDAD } from "@/lib/propiedades";
@@ -34,8 +35,21 @@ export function NuevaBusquedaForm({
     );
   }
 
+  const avisoColegas =
+    state?.ok && state.colegas ? (
+      <Link
+        href="/coincidencias"
+        className="mb-2 block rounded-lg border border-pink-300 bg-pink-50 px-3 py-2 text-sm font-semibold text-pink-900 hover:underline dark:border-pink-800 dark:bg-pink-900/20 dark:text-pink-100"
+      >
+        🤝 Hay {state.colegas} propiedad{state.colegas === 1 ? "" : "es"} de colegas que encaja{state.colegas === 1 ? "" : "n"} con
+        esta búsqueda → ver en Coincidencias
+      </Link>
+    ) : null;
+
   if (!abierto) {
     return (
+      <div>
+        {avisoColegas}
       <button
         type="button"
         onClick={() => setAbierto(true)}
@@ -43,6 +57,7 @@ export function NuevaBusquedaForm({
       >
         <span className="text-base leading-none">+</span> Búsqueda nueva
       </button>
+      </div>
     );
   }
 

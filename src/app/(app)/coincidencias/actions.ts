@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { busquedas, propiedades, contactos, coincidenciasAvisadas } from "@/db/schema";
+import { busquedas, propiedades, contactos, coincidenciasAvisadas, coincidenciasColegasAvisadas } from "@/db/schema";
 import { obtenerSesion } from "@/lib/auth";
 
 async function requerirParDelAgente(busquedaId: string, propiedadId: string) {
@@ -65,5 +65,33 @@ export async function quitarAvisoCoincidencia(avisoId: string) {
       and(eq(coincidenciasAvisadas.id, avisoId), eq(coincidenciasAvisadas.agenteId, sesion.userId))
     );
 
+  revalidatePath("/coincidencias");
+}
+
+/** Avisos de coincidencias con Propiedades de colegas (la ficha es del equipo; la búsqueda, del agente). */
+export async function marcarCoincidenciaColegaAvisada(busquedaId: string, propiedadColegaId: string, nota?: string) {
+  const sesion = await obtenerSesion();
+  if (!sesion) throw new Error("Sesión expirada, volvé a ingresar.");
+  const [busq] = await db
+    .select({ agenteId: contactos.agenteId })
+    .from(busquedas)
+    .innerJoin(contactos, eq(busquedas.contactoId, contactos.id))
+    .where(eq(busquedas.id, busquedaId));
+  if (!busq || busq.agenteId !== sesion.userId) throw new Error("Búsqueda no encontrada.");
+  await db.insert(coincidenciasColegasAvisadas).values({
+    busquedaId,
+    propiedadColegaId,
+    agenteId: sesion.userId,
+    nota: nota || null,
+  });
+  revalidatePath("/coincidencias");
+}
+
+export async function quitarAvisoCoincidenciaColega(avisoId: string) {
+  const sesion = await obtenerSesion();
+  if (!sesion) throw new Error("Sesión expirada, volvé a ingresar.");
+  await db
+    .delete(coincidenciasColegasAvisadas)
+    .where(and(eq(coincidenciasColegasAvisadas.id, avisoId), eq(coincidenciasColegasAvisadas.agenteId, sesion.userId)));
   revalidatePath("/coincidencias");
 }
