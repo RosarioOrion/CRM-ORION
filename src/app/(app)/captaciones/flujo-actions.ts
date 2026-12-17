@@ -18,9 +18,11 @@ import {
   ETAPA_LABEL,
   ETAPAS_CONTACTO,
   estadoDeEtapa,
+  MOTIVOS_NO_DISPONIBLE,
   MOTIVOS_S12,
   USO_TASACION,
   type Etapa,
+  type MotivoNoDisponible,
   type MotivoS12,
   type UsoTasacion,
 } from "@/lib/captacion-flujo";
@@ -324,4 +326,35 @@ export async function marcarColega(id: string, d: DatosColega): Promise<Resultad
       ? "🤝 Guardada en Propiedades de colegas: entra en Coincidencias."
       : "🤝 Asentado: colega que no comparte. El número avisa si vuelve a aparecer.",
   };
+}
+
+/**
+ * 🚫 Ya no está disponible (se vendió, se alquiló o la retiró). La captación
+ * se cierra sin ir a la Papelera y el propietario queda en Contactos con una
+ * nota (puede volver a vender, comprar o alquilar más adelante).
+ */
+export async function marcarNoDisponible(id: string, motivo: MotivoNoDisponible): Promise<Resultado> {
+  const r = await miCaptacion(id);
+  if ("error" in r) return r;
+  const { c, yo } = r;
+  const etapa = c.etapa as Etapa;
+  if (!ETAPAS_CONTACTO.includes(etapa) && etapa !== "S8" && etapa !== "S12")
+    return { error: "En esta etapa no corresponde." };
+  if (ETAPAS_CONTACTO.includes(etapa) && !calcularPlazo(c).contactado)
+    return { error: "Primero llamalo o escribile por WhatsApp (botones de arriba)." };
+  const texto = MOTIVOS_NO_DISPONIBLE[motivo] ?? MOTIVOS_NO_DISPONIBLE.RETIRADA;
+  const hoy = new Date().toLocaleDateString("es-UY", { timeZone: "America/Montevideo", day: "2-digit", month: "2-digit", year: "numeric" });
+
+  const [contacto] = await db.select().from(contactos).where(eq(contactos.id, c.contactoId));
+  if (contacto && contacto.agenteId === yo) {
+    await db
+      .update(contactos)
+      .set({ notas: [contacto.notas, `🚫 ${hoy} · ${texto}: ${c.titulo}`].filter(Boolean).join("\n") })
+      .where(eq(contactos.id, contacto.id));
+  }
+  await db.delete(captaciones).where(eq(captaciones.id, c.id));
+  await registrar(`Captación: no disponible (${texto.toLowerCase()})`, { entidad: "captacion", id: c.id, detalle: c.titulo });
+  revalidatePath("/captaciones");
+  revalidatePath("/contactos");
+  return { ok: true, mensaje: `🚫 ${texto}: captación cerrada.` };
 }

@@ -174,6 +174,7 @@ cuando cambie algo.
 - **Lo vencido va a la Papelera** (30 días, recuperable). El contacto también, si se creó para esa captación y no tiene nada más; así el número queda libre.
   - Revisión automática cada 15 min, y también al abrir Captaciones.
   - Si hubo llamada o WhatsApp pero no se marcó el resultado, pasa solo al siguiente seguimiento.
+- **🚫 Ya no está disponible** (pedido de Rosario, dic. 2026), en Llamando/seguimientos (después de llamar o escribir) y en S8/S12: motivo "Ya se vendió", "Ya se alquiló" o "La retiró / ya no la ofrece" (`MOTIVOS_NO_DISPONIBLE`, `marcarNoDisponible`). La captación se cierra **sin ir a la Papelera**, se registra en Actividad y el propietario queda en Contactos con una nota ("🚫 fecha · motivo: título").
 - Las captaciones que ya existían arrancaron con 7 días de margen.
 - **Plan del día (Inicio):** sección "🚀 Captaciones" con lo que toca hoy. Incluye:
   - primer contacto y seguimientos de 48 hs;
