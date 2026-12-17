@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { TIPOS_PROPIEDAD } from "@/lib/propiedades";
 import {
@@ -29,6 +30,7 @@ export function VerificarCaptacion() {
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [registros, setRegistros] = useState<RegistroTelefono[] | null>(null);
+  const [colegas, setColegas] = useState<string[]>([]);
   const [paso3, setPaso3] = useState<{ propiedad: Propiedad | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export function VerificarCaptacion() {
       const r = await verificarTelefono(telefono);
       if (r.error) return setError(r.error);
       setRegistros(r.registros ?? []);
+      setColegas(r.colegas ?? []);
       const suyo = r.registros?.find((x) => x.propio);
       if (suyo && nombre.trim().length < 2) setNombre(suyo.contacto);
     });
@@ -63,6 +66,7 @@ export function VerificarCaptacion() {
     setNombre("");
     setTelefono("");
     setRegistros(null);
+    setColegas([]);
     setPaso3(null);
     setError(null);
     setListo(mensaje ?? null);
@@ -122,6 +126,20 @@ export function VerificarCaptacion() {
       </div>
       {error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p>}
       {listo && <p className="mt-2 text-sm font-semibold text-green-700 dark:text-green-400">{listo}</p>}
+
+      {/* Aviso: el número ya se marcó como colega */}
+      {verificado && colegas.length > 0 && (
+        <div className="mt-3 rounded-lg border border-pink-300 bg-pink-50 px-3 py-2 text-sm text-pink-900 dark:border-pink-800 dark:bg-pink-900/20 dark:text-pink-100">
+          {colegas.map((t, i) => (
+            <p key={i} className="font-semibold">
+              🤝 {t}
+            </p>
+          ))}
+          <p className="mt-0.5 text-xs">
+            Fijate en <Link href="/colegas" className="underline">Propiedades de colegas</Link> antes de llamar como dueño.
+          </p>
+        </div>
+      )}
 
       {/* Paso 2 */}
       {verificado && !paso3 && (

@@ -1,16 +1,24 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { marcarCoincidenciaAvisada, quitarAvisoCoincidencia } from "./actions";
+import {
+  marcarCoincidenciaAvisada,
+  marcarCoincidenciaColegaAvisada,
+  quitarAvisoCoincidencia,
+  quitarAvisoCoincidenciaColega,
+} from "./actions";
 
 export function AccionesCoincidencia({
   busquedaId,
   propiedadId,
   avisoId,
+  colega = false,
 }: {
   busquedaId: string;
   propiedadId: string;
   avisoId: string | null;
+  /** La propiedad es de un colega (Propiedades de colegas). */
+  colega?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +29,7 @@ export function AccionesCoincidencia({
     const nota =
       window.prompt("¿Algo para anotar sobre este aviso? (opcional)") ?? undefined;
     startTransition(() => {
-      marcarCoincidenciaAvisada(busquedaId, propiedadId, nota)
+      (colega ? marcarCoincidenciaColegaAvisada : marcarCoincidenciaAvisada)(busquedaId, propiedadId, nota)
         .then(() => setAvisoLocal("pendiente-refresh"))
         .catch((e) => setError(e instanceof Error ? e.message : "No se pudo avisar."));
     });
@@ -31,7 +39,7 @@ export function AccionesCoincidencia({
     if (!avisoLocal || avisoLocal === "pendiente-refresh") return;
     setError(null);
     startTransition(() => {
-      quitarAvisoCoincidencia(avisoLocal)
+      (colega ? quitarAvisoCoincidenciaColega : quitarAvisoCoincidencia)(avisoLocal)
         .then(() => setAvisoLocal(null))
         .catch((e) => setError(e instanceof Error ? e.message : "No se pudo deshacer."));
     });

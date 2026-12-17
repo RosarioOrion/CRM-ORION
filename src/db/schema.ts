@@ -433,6 +433,57 @@ export const captacionesRelations = relations(captaciones, ({ one }) => ({
       }),
 }));
 
+// Propiedades de colegas: avisos que en el portal parecían de dueño pero
+// eran de otra inmobiliaria o agente. Se marcan desde la captación ("🤝 Es
+// colega") o se cargan a mano. Si el colega comparte, la ficha entra en
+// Coincidencias para cruzarla con las búsquedas; si no comparte, queda
+// asentado como rechazo y el teléfono avisa la próxima vez que se verifique.
+// La ve todo el equipo; la edita quien la cargó (o la CEO).
+export const propiedadesColegas = pgTable("propiedades_colegas", {
+      id: text("id").primaryKey().$defaultFn(() => createId()),
+      agenteId: text("agente_id")
+        .notNull()
+        .references(() => usuarios.id),
+      colega: text("colega").notNull(),
+      inmobiliaria: text("inmobiliaria"),
+      telefono: text("telefono"),
+      // Últimos 8 dígitos (ver normalizarTelefono) para avisar al verificar.
+      telefonoNorm: text("telefono_norm"),
+      comparte: boolean("comparte").notNull(),
+      honorarios: text("honorarios"),
+      titulo: text("titulo").notNull(),
+      operacion: operacionEnum("operacion").notNull(),
+      tipo: text("tipo").notNull(),
+      zona: text("zona"),
+      direccion: text("direccion"),
+      precio: integer("precio"),
+      moneda: text("moneda").notNull().default("USD"),
+      dormitorios: integer("dormitorios"),
+      banos: integer("banos"),
+      link: text("link"),
+      notas: text("notas"),
+      // Sigue disponible: se confirma cada 30 días. Si no, se da de baja.
+      activa: boolean("activa").notNull().default(true),
+      confirmadaEn: timestamp("confirmada_en").notNull().defaultNow(),
+      creadoEn: timestamp("creado_en").notNull().defaultNow(),
+});
+
+// Avisos al cliente de una coincidencia con una propiedad de colega (como
+// coincidencias_avisadas, pero apuntando a propiedades_colegas).
+// Sin FK a búsquedas: si se borra la búsqueda, el aviso queda huérfano y no molesta.
+export const coincidenciasColegasAvisadas = pgTable("coincidencias_colegas_avisadas", {
+      id: text("id").primaryKey().$defaultFn(() => createId()),
+      busquedaId: text("busqueda_id").notNull(),
+      propiedadColegaId: text("propiedad_colega_id")
+        .notNull()
+        .references(() => propiedadesColegas.id),
+      agenteId: text("agente_id")
+        .notNull()
+        .references(() => usuarios.id),
+      nota: text("nota"),
+      creadoEn: timestamp("creado_en").notNull().defaultNow(),
+});
+
 // Configuración de la cuenta a nivel inmobiliaria (no personal): nombre del
 // CRM, datos de la empresa, filosofía, colores de marca, logo y sistema de
 // comisiones. Es una tabla singleton — siempre hay una sola fila, la primera

@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { busquedas, contactos } from "@/db/schema";
 import { obtenerSesion } from "@/lib/auth";
 import { registrar } from "@/lib/registro-actividad";
+import { colegasQueEncajan } from "@/lib/colegas-datos";
 
 const BusquedaSchema = z.object({
   contactoId: z.string().min(1, "Elegí el contacto"),
@@ -20,7 +21,12 @@ const BusquedaSchema = z.object({
   vence: z.string().optional(),
 });
 
-export type BusquedaState = { error?: string; ok?: boolean };
+export type BusquedaState = {
+  error?: string;
+  ok?: boolean;
+  /** Propiedades de colegas que encajan con la búsqueda recién cargada. */
+  colegas?: number;
+};
 
 /** Confirma que el contacto es del agente logueado antes de crear la búsqueda en su nombre. */
 async function requerirContactoDelAgente(contactoId: string) {
@@ -90,7 +96,16 @@ export async function crearBusqueda(
   await registrar("Cargó una búsqueda", { entidad: "contacto", id: parsed.data.contactoId });
   revalidatePath("/busquedas");
   revalidatePath("/contactos");
-  return { ok: true };
+  revalidatePath("/coincidencias");
+  const colegas = await colegasQueEncajan({
+    operacion: parsed.data.operacion,
+    tipo: parsed.data.tipo,
+    zona: parsed.data.zona,
+    precioMin: parsed.data.precioMin ?? null,
+    precioMax: parsed.data.precioMax ?? null,
+    moneda: parsed.data.moneda,
+  }).catch(() => 0);
+  return { ok: true, colegas };
 }
 
 export async function actualizarActivaBusqueda(

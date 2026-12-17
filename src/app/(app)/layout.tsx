@@ -17,6 +17,7 @@ const NAV = [
   { href: "/busquedas", label: "Búsquedas", icon: "🔍" },
   { href: "/agenda", label: "Agenda", icon: "📅" },
   { href: "/coincidencias", label: "Coincidencias", icon: "🎯" },
+  { href: "/colegas", label: "Colegas", icon: "🤝" },
   { href: "/reservas", label: "Reservas", icon: "🤝" },
   { href: "/comisiones", label: "Comisiones", icon: "💵" },
   { href: "/finanzas", label: "Mis finanzas", icon: "💰" },

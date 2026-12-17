@@ -183,6 +183,22 @@ cuando cambie algo.
 
   Lo urgente (menos de 12 hs para borrarse) va primero y en rojo.
 
+### Propiedades de colegas (`src/lib/colegas.ts`, `colegas-datos.ts`, `/colegas`)
+
+- Pedido de Rosario (dic. 2026): muchos avisos parecen de dueño y, al llamar, son agentes. Antes eso terminaba en "Por ahora no" o en la Papelera y se perdía.
+- **Botón "🤝 Es colega"** en la tarjeta de captación (Llamando, 1er/2do seguimiento, S8 y S12; en Llamando, después de llamar o escribir). Ficha corta: agente, inmobiliaria, **comparte / no comparte** y, si comparte, honorarios, tipo, barrio, precio y dormitorios (`marcarColega` en `captaciones/flujo-actions.ts`).
+  - La captación **se cierra sin ir a la Papelera**: los datos y el historial quedan en `propiedades_colegas` (las notas guardan el historial).
+  - El contacto pasa a **Colega**. Si solo existía por esa captación, deja de ser propietario y toma el nombre "Agente (Inmobiliaria)".
+  - **No comparte:** queda asentado como rechazo (`comparte=false`, `activa=false`).
+  - **Comparte:** entra en Coincidencias.
+- **Verificar teléfono:** si el número ya se marcó como colega, aparece un aviso rosado ("Este número es de un colega (X) · comparte/no comparte · lo marcó … el …"). No bloquea.
+- **`/colegas`** (menú "🤝 Colegas"): la ve todo el equipo; edita quien la cargó o la CEO. Pestañas: Comparten, Para confirmar, No comparten, Dadas de baja. Buscador. Alta a mano con "+ Propiedad de colega". Cada ficha muestra "🎯 Encaja con N búsquedas tuyas".
+- **Coincidencias:** cruza las búsquedas del agente con sus propiedades y con las de colegas que comparten y están activas (todo el equipo; necesitan tipo y barrio). Se muestran en rosado con el colega, teléfono y honorarios. "Avisar al cliente" se guarda en `coincidencias_colegas_avisadas` (sin FK a búsquedas).
+- **Al cargar una búsqueda**, si encaja con propiedades de colegas, aparece "🤝 Hay N propiedades de colegas que encajan → ver en Coincidencias".
+- **Vigencia:** cada 30 días (`DIAS_VIGENCIA_COLEGA`) pide confirmar si sigue disponible: "✔ Sigue disponible" o "Ya no está" (sale de Coincidencias, queda en Dadas de baja; se puede reactivar). Mientras tanto sigue en Coincidencias con "⏰ Confirmar". En el Plan del día, sección Captaciones, aparece "🤝 N propiedades de colegas para confirmar" (solo las que cargó cada uno).
+- Tablas nuevas (en `auto-migrar.ts`): `propiedades_colegas`, `coincidencias_colegas_avisadas`.
+- Pendiente posible: que el indicador "Colegas" de Mi Plan (hoy manual) cuente solo.
+
 ### Filosofía (`src/lib/filosofia.ts`)
 
 - El texto de Rosario (3 párrafos + 4 compromisos) se cargó una vez en **Ajustes → Filosofía**.

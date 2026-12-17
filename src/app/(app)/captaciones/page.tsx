@@ -26,13 +26,13 @@ const tarjetasEnTasando = (filas: { etapa: string; tasacionId: string | null }[]
 export default async function CaptacionesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ desde?: string; nuevo?: string }>;
+  searchParams: Promise<{ desde?: string; nuevo?: string; colega?: string }>;
 }) {
   const sesion = await obtenerSesion();
 
   // "🚀 Crear captación" desde una visita de captación de la Agenda:
   // /captaciones?desde=<id de la actividad> → el formulario se abre precargado.
-  const { desde, nuevo } = await searchParams;
+  const { desde, nuevo, colega } = await searchParams;
   let inicial: CaptacionInicial | undefined;
   if (desde) {
     try {
@@ -145,6 +145,22 @@ export default async function CaptacionesPage({
           </p>
         </div>
       </div>
+
+      {colega && (
+        <p className="mb-4 rounded-lg border border-pink-300 bg-pink-50 px-3 py-2 text-sm font-semibold text-pink-900 dark:border-pink-800 dark:bg-pink-900/20 dark:text-pink-100">
+          {colega === "no" ? (
+            "🤝 Asentado: colega que no comparte. Si el número vuelve a aparecer, Orion te avisa al verificarlo."
+          ) : (
+            <>
+              🤝 Guardada en{" "}
+              <Link href="/colegas" className="underline">
+                Propiedades de colegas
+              </Link>
+              : Orion la cruza con las búsquedas en Coincidencias.
+            </>
+          )}
+        </p>
+      )}
 
       <div className="mb-4">
         <VerificarCaptacion key={nuevo ?? ""} />
@@ -267,6 +283,8 @@ export default async function CaptacionesPage({
                               etapa: f.etapa,
                               operacion: f.operacion,
                               titulo: f.titulo,
+                              tipo: f.tipo,
+                              zona: f.zona,
                               contactoNombre: f.contactoNombre,
                               telefono: f.telefono,
                               contactado: f.plazo.contactado,
