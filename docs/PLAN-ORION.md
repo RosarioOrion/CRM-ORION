@@ -146,7 +146,10 @@ cuando cambie algo.
   - a la mañana: "Buscar avisos de dueños y cargarlos en Orion" (meta de propietarios nuevos);
   - 15:30: "Captación: llamar o escribir a los dueños cargados";
   - **lunes 15:30: "Seguimiento a propietarios (lo pactado con cada uno)"**, con la meta del Pipeline. El martes aparece solo si quedó alguno pendiente. Ya no hay "Seguimientos" diarios con meta fija;
-  - lo que estaba en esa franja se movió: F1 manual a las 19:00 y propietarios antiguos a las 17:00; F2 visitas a las 11:00; F3 manual 14:00, visitas e interesados 14:30. Fin de semana: solo lectura y manual. Días libres: sin tareas. Días entre fases o fuera: se muestran lectura y manual para no cortar el hábito.
+  - F1: 8:00 buscar y cargar, 9:00 lectura (ómnibus), 15:30 captación + propietarios antiguos, **18:00 manual en el ómnibus** (eligió Rosario), 20:30 registrar.
+  - F2: visitas a las 11:00 (no hay fábrica).
+  - F3 (fábrica 9 a 15): 7:15 buscar y cargar, 8:00 lectura (ómnibus), 8:20 responder interesados, **15:30 captación desde el ómnibus**, 16:00 visitas, 18:30 cierre, **19:00 manual** (eligió Rosario).
+  - El Google Calendar de Rosario (rosarioimperium@gmail.com) tiene el mismo plan en eventos repetidos; si se cambia uno, cambiar el otro. Fin de semana: solo lectura y manual. Días libres: sin tareas. Días entre fases o fuera: se muestran lectura y manual para no cortar el hábito.
 - **Tema y zona por día** (fases 2 y 3: `TEMA_ZONA`; fase 1 solo zona: `ZONA_F1`).
 - **Tabla `plan_checks`** (`usuario_id`, `fecha` aaaa-mm-dd, `id_tarea`, `hecho`, `cantidad`, `nota`, único por los tres primeros). Las fechas son hora de Uruguay (`ahoraUY`).
 - La página `/mi-plan` muestra el día de hoy, con encabezado (fase, tema, zona), barra de avance, casillas para tachar, campo "logrado / meta" y flechas para ver el día anterior o siguiente (dentro del rango del plan). La tarjeta de Inicio lleva a `/mi-plan` con el avance de hoy.
