@@ -87,12 +87,12 @@ const SEGUIMIENTO_LUNES: TareaPlan = {
 
 const TAREAS_LABORALES: Record<Fase["id"], TareaPlan[]> = {
   F1: [
-    { id: "f1-lectura", hora: "09:00", texto: "Lectura de mentalidad 20 min", habito: "lectura" },
-    { id: "f1-cap-nuevos", hora: "10:00", texto: "Buscar avisos de dueños (Marketplace y portales) y cargarlos en Orion", meta: 5, indicador: "propietarios_nuevos" },
+    { id: "f1-cap-nuevos", hora: "08:00", texto: "Buscar avisos de dueños (Marketplace y portales) y cargarlos en Orion", meta: 5, indicador: "propietarios_nuevos" },
+    { id: "f1-lectura", hora: "09:00", texto: "Lectura de mentalidad 20 min (ómnibus)", habito: "lectura" },
     SEGUIMIENTO_LUNES,
     { id: "f1-cap-contacto", hora: "15:30", texto: "Captación: llamar o escribir a los dueños cargados" },
-    { id: "f1-cap-antiguos", hora: "17:00", texto: "Propietarios antiguos", meta: 3 },
-    { id: "f1-manual", hora: "19:00", texto: "Manual 30 min", habito: "manual" },
+    { id: "f1-cap-antiguos", hora: "15:30", texto: "Propietarios antiguos", meta: 3 },
+    { id: "f1-manual", hora: "18:00", texto: "Manual 30 min (ómnibus)", habito: "manual" },
     { id: "f1-orion", hora: "20:30", texto: "Registrar todo en Orion" },
   ],
   F2: [
@@ -109,13 +109,13 @@ const TAREAS_LABORALES: Record<Fase["id"], TareaPlan[]> = {
   ],
   F3: [
     { id: "f3-cap", hora: "07:15", texto: "Buscar avisos de dueños y cargarlos en Orion", meta: 15, indicador: "propietarios_nuevos" },
-    { id: "f3-lectura", hora: "08:00", texto: "Lectura 20 min", habito: "lectura" },
-    { id: "f3-manual", hora: "14:00", texto: "Manual 30 min", habito: "manual" },
-    { id: "f3-visitas", hora: "14:30", texto: "Visitas", meta: 2, indicador: "visitas" },
-    { id: "f3-interesados", hora: "14:30", texto: "Interesados", meta: 5, indicador: "interesados" },
+    { id: "f3-lectura", hora: "08:00", texto: "Lectura 20 min (ómnibus)", habito: "lectura" },
+    { id: "f3-interesados", hora: "08:20", texto: "Responder interesados", meta: 5, indicador: "interesados" },
     SEGUIMIENTO_LUNES,
-    { id: "f3-cap-contacto", hora: "15:30", texto: "Captación: llamar o escribir a los dueños cargados" },
+    { id: "f3-cap-contacto", hora: "15:30", texto: "Captación desde el ómnibus: llamar o escribir a los dueños cargados" },
+    { id: "f3-visitas", hora: "16:00", texto: "Visitas", meta: 2, indicador: "visitas" },
     { id: "f3-orion", hora: "18:30", texto: "Cierre en Orion" },
+    { id: "f3-manual", hora: "19:00", texto: "Manual 30 min", habito: "manual" },
   ],
 };
 
