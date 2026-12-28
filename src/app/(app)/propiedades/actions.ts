@@ -12,6 +12,9 @@ import { ESTADOS_PROPIEDAD } from "@/lib/propiedades";
 import { registrar } from "@/lib/registro-actividad";
 import { ESTADO_LABEL } from "@/lib/propiedades";
 import { cerrarSeguimientoSiNoQuedaNada, esEstadoBaja } from "@/lib/seguimiento-cierre";
+import { ahoraUY } from "@/lib/calendario";
+import { MESES_CONTRATO } from "@/lib/contrato-alquiler";
+import { agendarAvisoContrato, avisoContrato, quitarAvisoContrato } from "@/lib/contrato-alquiler-datos";
 
 const PropiedadSchema = z.object({
       titulo: z.string().min(3, "Ingresa un titulo"),
@@ -309,6 +312,8 @@ export async function reactivarPropiedad(
       if (p?.duenoId) {
         await db.update(contactos).set({ frioDesde: null }).where(eq(contactos.id, p.duenoId));
       }
+      await quitarAvisoContrato(propiedadId);
+      revalidatePath("/agenda");
       await registrar("Reactivó una propiedad", { entidad: "propiedad", id: propiedadId });
       revalidatePath(`/propiedades/${propiedadId}`);
       revalidatePath("/propiedades");
@@ -349,6 +354,14 @@ export async function actualizarEstado(propiedadId: string, estado: string) {
           revalidatePath(`/contactos/${p.duenoId}`);
         }
       }
+      // Alquilada: aviso 2 meses antes de que venza el contrato (en la ficha se
+      // corrigen el inicio y la duración). Si vuelve al mercado o se vende, se quita.
+      if (estado === "ALQUILADA") {
+        if (!(await avisoContrato(propiedadId))) await agendarAvisoContrato(propiedadId, ahoraUY(), MESES_CONTRATO);
+      } else if (estado === "ACTIVA" || estado === "VENDIDA") {
+        await quitarAvisoContrato(propiedadId);
+      }
+      revalidatePath("/agenda");
       revalidatePath(`/propiedades/${propiedadId}`);
       revalidatePath("/propiedades");
       revalidatePath("/pipeline");

@@ -26,6 +26,10 @@ import { PipelineToggle } from "./pipeline-toggle";
 import { RegistroPortales } from "./registro-portales";
 import { CarruselFotos } from "./carrusel-fotos";
 import { ReactivarPropiedad } from "./reactivar-propiedad";
+import { AvisoContrato } from "./aviso-contrato";
+import { avisoContrato } from "@/lib/contrato-alquiler-datos";
+import { fechaTexto } from "@/lib/contrato-alquiler";
+import { ahoraUY } from "@/lib/calendario";
 import { OrganizarFotos } from "./organizar-fotos";
 import { createHash } from "node:crypto";
 import { EliminarPropiedad } from "./eliminar-propiedad";
@@ -90,6 +94,10 @@ export default async function PropiedadDetallePage({
   const veDueno = esPropia || (await puedeVerAgente(sesion, propiedad.agenteId));
   const veDatosDueno = veDatosDeContacto(sesion, propiedad.agenteId);
   const veDatosAgente = (await usuariosVisibles(sesion.userId, sesion.rol)).some((u) => u.id === propiedad.agenteId);
+  // Alquilada (o cerrada porque la alquiló otro): aviso de vencimiento del contrato.
+  const conAviso = esPropia && (propiedad.estado === "ALQUILADA" || propiedad.estado === "CERRADA");
+  const aviso = conAviso ? await avisoContrato(propiedad.id) : null;
+  const hoyTexto = fechaTexto(ahoraUY()).split("/").reverse().join("-");
   const encuestas = esPropia ? await encuestasDePropiedad(propiedad.id) : [];
   const respuestasEncuestas = encuestas.flatMap((e) => (e.respuestas ? [e.respuestas] : []));
 
@@ -296,6 +304,13 @@ export default async function PropiedadDetallePage({
 
       {esPropia && !editando && propiedad.estado !== "ACTIVA" && (
         <ReactivarPropiedad propiedadId={propiedad.id} estadoLabel={ESTADO_LABEL[propiedad.estado]} />
+      )}
+      {conAviso && !editando && (
+        <AvisoContrato
+          propiedadId={propiedad.id}
+          hoy={hoyTexto}
+          aviso={aviso ? { fecha: fechaTexto(aviso.fecha), notas: aviso.notas } : null}
+        />
       )}
 
       {sp.guardado === "1" && !editando && (
