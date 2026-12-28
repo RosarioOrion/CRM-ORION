@@ -17,6 +17,7 @@ import {
   type UsoTasacion,
 } from "@/lib/captacion-flujo";
 import {
+  guardarNota,
   marcarColega,
   marcarNoDisponible,
   marcarSeguimientoCiclo,
@@ -86,6 +87,7 @@ export function FlujoCaptacion({
   const [tasacionElegida, setTasacionElegida] = useState("");
   const [esColega, setEsColega] = useState(false);
   const [noDisp, setNoDisp] = useState(false);
+  const [nota, setNota] = useState("");
   const [motivoNoDisp, setMotivoNoDisp] = useState<MotivoNoDisponible>("VENDIDA");
 
   const wa = numeroWhatsApp(d.telefono);
@@ -368,7 +370,7 @@ export function FlujoCaptacion({
             }}
             className={btnGris}
           >
-            Cerrar captación
+            💾 Guardar y cerrar
           </button>
           <p className="w-full text-[11px] text-gray-500 dark:text-gray-400">
             Se cierra sin ir a la Papelera; el propietario queda en Contactos con una nota.
@@ -503,6 +505,33 @@ export function FlujoCaptacion({
             🏠 Publicar propiedad
           </button>
         ))}
+
+      {/* Nota libre: queda en el historial, sin cambiar de etapa ni de plazo. */}
+      {!d.convertida && (
+        <form
+          className="flex gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            correr(async () => {
+              const r = await guardarNota(d.id, nota);
+              if (r.ok) setNota("");
+              return r;
+            });
+          }}
+        >
+          <input
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+            maxLength={500}
+            aria-label="Nota de la captación"
+            placeholder="Nota (ej. sigue disponible, espero respuesta)"
+            className="min-w-0 flex-1 rounded border border-gray-300 px-2 py-1 text-xs text-gray-800 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+          />
+          <button type="submit" disabled={pending || nota.trim().length < 2} className={btnGris}>
+            💾 Guardar nota
+          </button>
+        </form>
+      )}
 
       <div className="flex items-center justify-between">
         {error ? <p className="text-xs text-red-600">{error}</p> : <span />}

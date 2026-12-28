@@ -186,6 +186,7 @@ cuando cambie algo.
   - Revisión automática cada 15 min, y también al abrir Captaciones.
   - Si hubo llamada o WhatsApp pero no se marcó el resultado, pasa solo al siguiente seguimiento.
 - **🚫 Ya no está disponible** (pedido de Rosario, dic. 2026), en Llamando/seguimientos (después de llamar o escribir) y en S8/S12: motivo "Ya se vendió", "Ya se alquiló" o "La retiró / ya no la ofrece" (`MOTIVOS_NO_DISPONIBLE`, `marcarNoDisponible`). La captación se cierra **sin ir a la Papelera**, se registra en Actividad y el propietario queda en Contactos con una nota ("🚫 fecha · motivo: título").
+- **💾 Guardar nota** (pedido de Rosario, dic. 2026, `guardarNota`): nota libre en cada tarjeta. Queda en el historial con "📝", sin cambiar la etapa ni el plazo. Al cerrar por "Ya no está disponible", las notas pasan al contacto. El botón de ese cierre se llama "💾 Guardar y cerrar" (antes "Cerrar captación", que no se entendía que guardaba).
 - Las captaciones que ya existían arrancaron con 7 días de margen.
 - **Plan del día (Inicio):** sección "🚀 Captaciones" con lo que toca hoy. Incluye:
   - primer contacto y seguimientos de 48 hs;
