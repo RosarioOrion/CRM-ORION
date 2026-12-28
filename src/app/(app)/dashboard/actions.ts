@@ -7,6 +7,7 @@ import { contactos, objetivosMensuales, propiedades, seguimientos } from "@/db/s
 import { obtenerSesion } from "@/lib/auth";
 import { ahoraUY } from "@/lib/calendario";
 import { estadoSeguimiento } from "@/lib/seguimientos";
+import { cerrarSeguimientoSiNoQuedaNada } from "@/lib/seguimiento-cierre";
 import { aplicarAjustePrecio, registrarSeguimientoSemanal } from "@/lib/seguimiento-registro";
 import { registrar } from "@/lib/registro-actividad";
 
@@ -132,6 +133,7 @@ export async function responderSeguimientoPlan(
       .update(propiedades)
       .set({ estado: "CERRADA" })
       .where(and(inArray(propiedades.id, props.map((p) => p.id)), eq(propiedades.agenteId, yo)));
+    await cerrarSeguimientoSiNoQuedaNada(contactoId);
     revalidatePath("/propiedades");
   }
   if (respuesta === "CAMBIO_PRECIO") revalidatePath("/propiedades");

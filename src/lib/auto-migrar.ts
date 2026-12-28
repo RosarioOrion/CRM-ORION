@@ -317,6 +317,21 @@ const SENTENCIAS = [
       INSERT INTO datos_cargados (clave) VALUES ('filosofia-orion');
     END IF;
   END $f$`),
+  // Dueños que ya tenían todo cerrado: se saca el próximo seguimiento, una sola
+  // vez (después lo hace seguimiento-cierre.ts al cerrar cada propiedad).
+  sql.raw(`DO $f$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM datos_cargados WHERE clave = 'seguimientos-propiedades-cerradas') THEN
+      UPDATE seguimientos s SET proxima_fecha = NULL
+      WHERE s.proxima_fecha IS NOT NULL
+        AND EXISTS (SELECT 1 FROM propiedades p WHERE p.dueno_id = s.contacto_id)
+        AND NOT EXISTS (
+          SELECT 1 FROM propiedades p
+          WHERE p.dueno_id = s.contacto_id AND p.estado NOT IN ('CERRADA', 'VENDIDA', 'ALQUILADA')
+        )
+        AND NOT EXISTS (SELECT 1 FROM busquedas b WHERE b.contacto_id = s.contacto_id AND b.activa);
+      INSERT INTO datos_cargados (clave) VALUES ('seguimientos-propiedades-cerradas');
+    END IF;
+  END $f$`),
 ];
 
 export async function autoMigrar() {
