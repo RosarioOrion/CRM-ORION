@@ -103,6 +103,7 @@ cuando cambie algo.
   - no aparece en "Seguimiento del lunes".
   - Ojo: `frecuencia` 0 no es lo mismo que `null`; `null` es "todavía no eligió".
 - **Propiedad cerrada = sin seguimiento** (pedido de Rosario, dic. 2026, `src/lib/seguimiento-cierre.ts`): al pasar a Cerrada, Vendida o Alquilada, si al dueño no le queda otra propiedad en marcha ni una búsqueda activa, se borra la fecha del próximo seguimiento. No aparece más en Contactos → Seguimiento ni en el Plan del día. El historial queda, y un seguimiento agendado a mano después sí se respeta.
+- **Aviso de vencimiento del alquiler** (pedido de Rosario, dic. 2026, `src/lib/contrato-alquiler.ts`): al marcar **Alquilada** se agenda solo una actividad 2 meses antes de que venza el contrato (por defecto 24 meses desde hoy: mes 22; si cae fin de semana, el lunes). En la ficha (alquilada o cerrada) se corrigen el inicio y la duración, o se quita. Es una actividad de la Agenda, no un seguimiento, para que no la pise el seguimiento de otra propiedad del mismo dueño. Al reactivarla o venderla, el aviso se borra.
 - **Republicar:** cada semana con 7 y cada 15 días con 14. Con 30 o sin seguimiento, igual cada 15 días (`frecuenciaRepublicar`).
 - **Aviso rojo "sin contacto" / "juntando polvo"** según la frecuencia (`umbralSinContacto`): 7 días con semanal, 16 con 15 días, 30 con 30 días. Sin seguimiento, solo si pasan 14 días sin ninguna acción.
 
@@ -410,7 +411,7 @@ Orden acordado con Rosario (nov. 2026):
    - `exceljs` está en `serverExternalPackages` (next.config.ts).
    - Pendiente aparte: revisar si el plan de Railway hace copias automáticas de la base; si no, sumar una copia semanal.
 2. **Qué pasa después del cierre** (Cap. 42, firma y fidelización):
-   - aviso de vencimiento de contratos de alquiler (unos 60 días antes; la reserva ya guarda `duracion_meses`);
+   - aviso de vencimiento de contratos de alquiler: **hecho para propiedades** (al marcarlas Alquilada). Falta tomar solas las fechas de la reserva (`duracion_meses`, `fecha_firma`);
    - seguimiento después de la escritura (7 días, 1 mes, 1 año) para pedir testimonio y referidos, con mensajes de WhatsApp;
    - marcar a los clientes que cerraron como "Cliente Orion".
 3. **Vencimiento de autorizaciones y exclusividades**: cargar la fecha de fin y avisar antes de que venza.
