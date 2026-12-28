@@ -66,9 +66,23 @@ async function moverA(c: Captacion, etapa: Etapa, texto: string, extra: Partial<
   await registrar(`Captación → ${ETAPA_LABEL[etapa]}`, { entidad: "captacion", id: c.id, detalle: texto });
 }
 
+/** Marca de las notas escritas a mano dentro del historial. */
+const NOTA = "📝";
+
 function listo(): Resultado {
   revalidatePath("/captaciones");
   return { ok: true };
+}
+
+/** Nota libre en el historial: no cambia la etapa ni el plazo. */
+export async function guardarNota(id: string, texto: string): Promise<Resultado> {
+  const r = await miCaptacion(id);
+  if ("error" in r) return r;
+  const nota = texto.trim().slice(0, 500);
+  if (nota.length < 2) return { error: "Escribí la nota antes de guardar." };
+  await db.update(captaciones).set({ historial: paso(r.c, `${NOTA} ${nota}`) }).where(eq(captaciones.id, id));
+  await registrar("Captación: guardó una nota", { entidad: "captacion", id, detalle: r.c.titulo });
+  return listo();
 }
 
 /** 📞 Llamar / 💬 WhatsApp: deja anotado el intento de contacto. */
@@ -349,7 +363,16 @@ export async function marcarNoDisponible(id: string, motivo: MotivoNoDisponible)
   if (contacto && contacto.agenteId === yo) {
     await db
       .update(contactos)
-      .set({ notas: [contacto.notas, `🚫 ${hoy} · ${texto}: ${c.titulo}`].filter(Boolean).join("\n") })
+      .set({
+        notas: [
+          contacto.notas,
+          `🚫 ${hoy} · ${texto}: ${c.titulo}`,
+          // La captación se borra: las notas a mano pasan al contacto.
+          ...(c.historial ?? []).filter((h) => h.texto.startsWith(NOTA)).map((h) => h.texto),
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      })
       .where(eq(contactos.id, contacto.id));
   }
   await db.delete(captaciones).where(eq(captaciones.id, c.id));
