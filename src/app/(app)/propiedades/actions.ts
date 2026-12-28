@@ -11,6 +11,7 @@ import { dependenciasPropiedad, borrarPropiedad } from "@/lib/eliminar";
 import { ESTADOS_PROPIEDAD } from "@/lib/propiedades";
 import { registrar } from "@/lib/registro-actividad";
 import { ESTADO_LABEL } from "@/lib/propiedades";
+import { cerrarSeguimientoSiNoQuedaNada, esEstadoBaja } from "@/lib/seguimiento-cierre";
 
 const PropiedadSchema = z.object({
       titulo: z.string().min(3, "Ingresa un titulo"),
@@ -337,8 +338,22 @@ export async function actualizarEstado(propiedadId: string, estado: string) {
         .where(eq(propiedades.id, propiedadId));
 
       await registrar("Cambió el estado de una propiedad", { entidad: "propiedad", id: propiedadId, detalle: ESTADO_LABEL[estado] ?? estado });
+      // Cerrada, vendida o alquilada: no se le hace más seguimiento al dueño.
+      if (esEstadoBaja(estado)) {
+        const [p] = await db
+          .select({ duenoId: propiedades.duenoId })
+          .from(propiedades)
+          .where(eq(propiedades.id, propiedadId));
+        if (p) {
+          await cerrarSeguimientoSiNoQuedaNada(p.duenoId);
+          revalidatePath(`/contactos/${p.duenoId}`);
+        }
+      }
       revalidatePath(`/propiedades/${propiedadId}`);
       revalidatePath("/propiedades");
+      revalidatePath("/pipeline");
+      revalidatePath("/contactos");
+      revalidatePath("/dashboard");
 }
 
 const PortalSchema = z.object({

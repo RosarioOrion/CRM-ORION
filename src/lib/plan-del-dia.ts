@@ -14,6 +14,7 @@ import { DIAS_VIGENCIA_COLEGA, pideConfirmar } from "@/lib/colegas";
 import { ahoraUY, TIPO_EVENTO_ICONO, TIPO_EVENTO_LABEL, esTipoEvento } from "@/lib/calendario";
 import { limpiarTitulo } from "@/lib/propiedades";
 import { estadoSeguimiento, numeroWhatsApp, SIN_RESPUESTA_TOPE, type SeguimientoMin } from "@/lib/seguimientos";
+import { contactosDadosDeBaja } from "@/lib/seguimiento-cierre";
 import { mensajeSeguimientoSemanal, versionesSeguimientoSemanal } from "@/lib/seguimiento-lunes";
 import { datosParaWhatsApp, listarPlantillas } from "@/app/(app)/mensajes/actions";
 import {
@@ -112,11 +113,14 @@ export async function cargarPlanDelDia(yo: string): Promise<PlanDelDia> {
         })
         .from(contactos)
         .where(and(inArray(contactos.id, [...porContacto.keys()]), eq(contactos.agenteId, yo)));
+      const deBaja = await contactosDadosDeBaja(cs.map((c) => c.id));
       for (const c of cs) {
         if (c.archivado) continue;
         const e = estadoSeguimiento(porContacto.get(c.id)!, c.frioDesde, ahora);
         const href = `/contactos/${c.id}`;
         if (e.tipo === "NO_RESPONDIO_AVISO") {
+          // Con todo cerrado ya no hay nada para suspender ni decidir.
+          if (deBaja.has(c.id)) continue;
           avisos.push({
             id: c.id,
             titulo: c.nombre,

@@ -13,6 +13,7 @@ import {
   rolesDe,
 } from "@/lib/contactos";
 import { ahoraUY } from "@/lib/calendario";
+import { contactosDadosDeBaja } from "@/lib/seguimiento-cierre";
 import { estadoSeguimiento, etiquetaEstado, type SeguimientoMin } from "@/lib/seguimientos";
 
 const TABS: { key: string; label: string }[] = [
@@ -102,8 +103,13 @@ export default async function ContactosPage({
     encontrados.map((c) => [c.id, estadoSeguimiento(porContacto.get(c.id) ?? [], c.frioDesde, ahora)])
   );
   // Pestaña "Seguimiento": lo que hay que hacer (vencidos y avisos sin respuesta).
+  // Con todas sus propiedades cerradas, un aviso sin respuesta ya no pide nada.
+  const deBaja = await contactosDadosDeBaja(
+    encontrados.filter((c) => estados.get(c.id)!.tipo === "NO_RESPONDIO_AVISO").map((c) => c.id)
+  );
   const necesitaAccion = (id: string) => {
     const e = estados.get(id)!;
+    if (deBaja.has(id)) return false;
     return e.tipo === "NO_RESPONDIO_AVISO" || e.vencido;
   };
   const misContactos =

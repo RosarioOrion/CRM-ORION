@@ -102,6 +102,7 @@ cuando cambie algo.
   - la tarjeta muestra "🔕 Solo si hay interesados" y el botón "Registrar llamada (hubo interesados)";
   - no aparece en "Seguimiento del lunes".
   - Ojo: `frecuencia` 0 no es lo mismo que `null`; `null` es "todavía no eligió".
+- **Propiedad cerrada = sin seguimiento** (pedido de Rosario, dic. 2026, `src/lib/seguimiento-cierre.ts`): al pasar a Cerrada, Vendida o Alquilada, si al dueño no le queda otra propiedad en marcha ni una búsqueda activa, se borra la fecha del próximo seguimiento. No aparece más en Contactos → Seguimiento ni en el Plan del día. El historial queda, y un seguimiento agendado a mano después sí se respeta.
 - **Republicar:** cada semana con 7 y cada 15 días con 14. Con 30 o sin seguimiento, igual cada 15 días (`frecuenciaRepublicar`).
 - **Aviso rojo "sin contacto" / "juntando polvo"** según la frecuencia (`umbralSinContacto`): 7 días con semanal, 16 con 15 días, 30 con 30 días. Sin seguimiento, solo si pasan 14 días sin ninguna acción.
 
